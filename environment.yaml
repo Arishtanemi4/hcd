@@ -1,0 +1,17 @@
+name: hcd
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.13
+  - fastapi
+  - uvicorn
+  - pandas
+  - numpy
+  - pydantic
+  - python-dotenv
+  - python-multipart
+  - itsdangerous
+  - pip
+  - pip:
+      - openai

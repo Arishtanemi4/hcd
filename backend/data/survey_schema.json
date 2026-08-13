@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "surveys": {
+    "s1": {
+      "survey_id": "s1",
+      "title": "MSc Data Science — Team Psychology & Cognitive Load",
+      "source": "docs/surveys/SURVEY_EXAMPLE.md — Sample Questions 1",
+      "rating_model": "self",
+      "scale": {
+        "kind": "likert5",
+        "min": 1,
+        "max": 5,
+        "labels": ["Very low", "Low", "Moderate", "High", "Very high"],
+        "assumed": true
+      },
+      "items": [
+        { "key": "Id", "label": "Respondent identifier", "section": null, "type": "meta", "direction": null, "concept": null, "disc_dimension": null },
+        { "key": "group number", "label": "Team number", "section": null, "type": "meta", "direction": null, "concept": null, "disc_dimension": null },
+
+        { "key": "s1.domain_knowledge", "label": "Domain Knowledge: How well you understand the problem statement and its underlying domain.", "section": "Team Health", "type": "likert", "direction": "higher_is_better", "concept": "domain_knowledge", "disc_dimension": null },
+        { "key": "s1.teamwork_collaboration", "label": "Teamwork & Collaboration: How well your team is gelling — communication, mutual support, sense of direction.", "section": "Team Health", "type": "likert", "direction": "higher_is_better", "concept": "collaboration", "disc_dimension": null },
+        { "key": "s1.cognitive_load", "label": "Cognitive Load & Stress Level: How burdened you feel by the complexity of the project.", "section": "Team Health", "type": "likert", "direction": "lower_is_better", "concept": "cognitive_load", "disc_dimension": null },
+        { "key": "s1.problem_solving_confidence", "label": "Problem-Solving Confidence: How confident you feel in your group's ability to solve the problem statement.", "section": "Team Health", "type": "likert", "direction": "higher_is_better", "concept": "confidence", "disc_dimension": null },
+        { "key": "s1.overall_productivity", "label": "Overall Productivity: How productive you feel towards working on this project.", "section": "Team Health", "type": "likert", "direction": "higher_is_better", "concept": "productivity", "disc_dimension": null },
+
+        { "key": "s1.style_take_charge", "label": "How much do you take charge and push for fast decisions in this team?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "D" },
+        { "key": "s1.style_challenge_directly", "label": "How comfortable are you challenging others' ideas or pushing back directly?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "D" },
+        { "key": "s1.style_persuade_rally", "label": "How much do you rely on persuading, energizing, or rallying others to get things done?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "I" },
+        { "key": "s1.style_brainstorm_aloud", "label": "How much do you enjoy brainstorming out loud and building enthusiasm in the group?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "I" },
+        { "key": "s1.style_prioritize_harmony", "label": "How much do you prioritize harmony and avoid unnecessary conflict in the team?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "S" },
+        { "key": "s1.style_prefer_steady", "label": "How much do you prefer steady, predictable progress over sudden change?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "S" },
+        { "key": "s1.style_focus_accuracy", "label": "How much do you focus on accuracy, process, and getting the details right?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "C" },
+        { "key": "s1.style_data_before_deciding", "label": "How much do you prefer having data or a clear process before deciding, over improvising?", "section": "Working Style", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": "C" }
+      ]
+    },
+    "s2": {
+      "survey_id": "s2",
+      "title": "ProjectHack 27 — Team Cognitive Load & AI Readiness",
+      "source": "docs/surveys/SURVEY_EXAMPLE.md — Sample Questions 2",
+      "rating_model": "peer",
+      "scale": {
+        "kind": "rating10",
+        "min": 1,
+        "max": 10,
+        "labels": [],
+        "assumed": true
+      },
+      "items": [
+        { "key": "Rater", "label": "Rater identifier", "section": null, "type": "meta", "direction": null, "concept": null, "disc_dimension": null },
+        { "key": "Person", "label": "Person being rated", "section": null, "type": "meta", "direction": null, "concept": null, "disc_dimension": null },
+        { "key": "Team", "label": "Team", "section": null, "type": "meta", "direction": null, "concept": null, "disc_dimension": null },
+        { "key": "Unnamed: 16", "label": "Unlabeled spreadsheet column", "section": null, "type": "ignore", "direction": null, "concept": null, "disc_dimension": null },
+
+        { "key": "s2.wellbeing", "label": "Wellbeing", "section": "Wellbeing", "type": "likert", "direction": "higher_is_better", "concept": "wellbeing", "disc_dimension": null },
+        { "key": "s2.team_access", "label": "Team Access", "section": "Wellbeing", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.productivity", "label": "Productivity", "section": "Wellbeing", "type": "likert", "direction": "higher_is_better", "concept": "productivity", "disc_dimension": null },
+        { "key": "s2.balance", "label": "Balance", "section": "Wellbeing", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.cognitive_load", "label": "My level of cognitive load", "section": "Wellbeing", "type": "likert", "direction": "lower_is_better", "concept": "cognitive_load", "disc_dimension": null },
+
+        { "key": "s2.capacity", "label": "Capacity of the team", "section": "Team Effectiveness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.capability", "label": "Capability of the team", "section": "Team Effectiveness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.collaboration", "label": "Collaboration within the team", "section": "Team Effectiveness", "type": "likert", "direction": "higher_is_better", "concept": "collaboration", "disc_dimension": null },
+        { "key": "s2.safe_challenge", "label": "Ability to challenge decisions and actions safely", "section": "Team Effectiveness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+
+        { "key": "s2.ai_anxiety", "label": "Level of anxiety towards AI", "section": "AI Readiness", "type": "likert", "direction": "lower_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.ai_knowledge", "label": "Level of knowledge of AI", "section": "AI Readiness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.ai_business_usage", "label": "Business usage of AI", "section": "AI Readiness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.ai_training", "label": "Level of training and support received wrt AI", "section": "AI Readiness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.ai_experiment", "label": "Opportunity to experiment and innovate with AI", "section": "AI Readiness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+        { "key": "s2.ai_career_importance", "label": "Importance to you in your career", "section": "AI Readiness", "type": "likert", "direction": "higher_is_better", "concept": null, "disc_dimension": null },
+
+        { "key": "s2.personal_style", "label": "Personal Style", "section": "Working Style", "type": "categorical", "direction": null, "concept": null, "disc_dimension": null,
+          "options": ["Independent worker", "Collaborative worker", "Structured planner", "Adaptive improviser"],
+          "options_assumed": true },
+        { "key": "s2.preferred_working_culture", "label": "Preferred Working Culture", "section": "Working Style", "type": "categorical", "direction": null, "concept": null, "disc_dimension": null,
+          "options": ["Fast-paced and flexible", "Calm and steady", "Highly structured", "Consensus-driven"],
+          "options_assumed": true }
+      ]
+    }
+  }
+}
