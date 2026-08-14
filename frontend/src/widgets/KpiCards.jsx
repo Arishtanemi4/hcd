@@ -1,48 +1,27 @@
-import { useEffect, useState } from 'react'
-import { getKpis } from '../api/client'
 import { useDashboard } from '../context/DashboardContext'
-import PlaceholderCard from './PlaceholderCard'
+import SpecChart from '../components/charts/SpecChart'
+import { kpiSpecs } from '../specs/defaultSpecs'
 
-// Fetches the current survey/team/round's KPI set and renders one card per metric.
+// Five independent SpecChart calls, one per KPI metric -- keeps this widget
+// on the same single rendering path as every other chart in the app, and
+// means one broken metric doesn't blank the whole row.
 export default function KpiCards() {
-  const { surveyId, teamId, round } = useDashboard()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    setData(null)
-    setError(null)
-    getKpis(surveyId, teamId, round).then(setData).catch((err) => setError(err.message))
-  }, [surveyId, teamId, round])
-
-  if (error) return <PlaceholderCard title="KPIs" message="Could not load this chart" />
-  if (!data) return <PlaceholderCard title="KPIs" message="Loading…" />
-  if (data.suppressed) return <PlaceholderCard title="KPIs" message={data.reason} icon="lock" />
-
+  const { surveyId, teamId, round, scaleAssumed, schema } = useDashboard()
   return (
-    <div className="kpi-cards">
-      {data.metrics.map((m) => (
-        <KpiCard key={m.key} metric={m} />
-      ))}
-    </div>
-  )
-}
-
-function KpiCard({ metric }) {
-  const { label, value, n, delta_vs_previous_round: delta, direction } = metric
-  // Colour by direction, never by the sign of the delta -- cognitive load
-  // rising is bad (critical red) even though the number went up.
-  const good = delta == null ? null : (direction === 'higher_is_better') === (delta > 0)
-  const deltaColor = delta == null ? 'var(--color-ink-muted)' : good ? 'var(--status-good)' : 'var(--status-critical)'
-
-  return (
-    <div className="kpi-card">
-      <div className="kpi-card-label">{label}</div>
-      <div className="kpi-card-value">{value == null ? '—' : Math.round(value)}</div>
-      <div className="kpi-card-delta" style={{ color: deltaColor }}>
-        {delta == null ? '—' : `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(1)} vs previous round`}
+    <div>
+      <div className="kpi-cards">
+        {kpiSpecs(surveyId, teamId, round).map((spec) => (
+          <SpecChart key={spec.metrics[0]} spec={spec} />
+        ))}
       </div>
-      <div className="kpi-card-n">n = {n}</div>
+      <p className="widget-footnote">
+        A delta vs. the previous round can also reflect who answered, not just what changed — check n before reading it as a trend.
+      </p>
+      {scaleAssumed && (
+        <p className="widget-footnote">
+          This survey's answer scale ({schema.scale.min}–{schema.scale.max}) is an assumption, not confirmed by the source document.
+        </p>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { cssVar } from '../theme'
+import { cssVar } from '../../theme'
 
 // Draws one dashed vertical line at a given x-axis value on a horizontal bar
 // chart -- Chart.js has no built-in reference line, and no annotation plugin

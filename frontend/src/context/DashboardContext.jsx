@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { deleteChart, getSurveySchema, listCharts } from '../api/client'
 
 // Global filter state every widget reads from -- survey, team, and round.
 // rounds is hardcoded to match the synthetic generator's fixed ROUNDS list;
@@ -17,9 +18,40 @@ export function DashboardProvider({ children }) {
   const [surveyId, setSurveyId] = useState('s1')
   const [teamId, setTeamId] = useState('') // '' = all teams
   const [round, setRound] = useState(null) // null = latest
+  const [page, setPage] = useState('overview') // which left-sidebar page is active, set by MainLayout
+  const [charts, setCharts] = useState([]) // saved charts for the current survey + page
+  const [schema, setSchema] = useState(null) // the current survey's schema -- scale.assumed, item labels, etc.
+
+  useEffect(() => {
+    listCharts(surveyId, page).then(setCharts).catch(() => setCharts([]))
+  }, [surveyId, page])
+
+  // Fetched once per survey switch, not per widget -- feeds both the
+  // scale-assumption footnote (every numeric widget) and DisparityCheck's
+  // metric dropdown, so neither has to fetch it separately.
+  useEffect(() => {
+    setSchema(null)
+    getSurveySchema(surveyId).then(setSchema).catch(() => setSchema(null))
+  }, [surveyId])
+
+  const scaleAssumed = schema?.scale?.assumed === true
+
+  // The save response already carries a real chart_id, so an optimistic
+  // append needs no refetch.
+  function addChart(chart) {
+    setCharts((prev) => [...prev, chart])
+  }
+
+  async function removeChart(chartId) {
+    await deleteChart(chartId)
+    setCharts((prev) => prev.filter((c) => c.chart_id !== chartId))
+  }
 
   return (
-    <DashboardContext.Provider value={{ surveyId, setSurveyId, teamId, setTeamId, round, setRound, teams: TEAMS, rounds: ROUNDS }}>
+    <DashboardContext.Provider value={{
+      surveyId, setSurveyId, teamId, setTeamId, round, setRound, teams: TEAMS, rounds: ROUNDS,
+      page, setPage, charts, addChart, removeChart, schema, scaleAssumed,
+    }}>
       {children}
     </DashboardContext.Provider>
   )

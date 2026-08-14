@@ -128,6 +128,8 @@ Spec: [DATA_MODEL.md](./DATA_MODEL.md) § 5, [API_SPEC.md](./API_SPEC.md) § 2.
 
 **Acceptance:** uploading a CSV with an out-of-range value rejects that row and names the row and column; the raw file appears in `data/raw/`; no real name appears anywhere in `survey_responses.csv`; submitting the form moves the team's KPI value.
 
+Verified 2026-08-13 by curl and in-browser: a hand-built `s1` CSV with one out-of-range cell and one unmapped column, uploaded as `super_user`, named the exact row/column in `errors` while the other valid cells from that same row still landed in `survey_responses.csv`; the raw file appeared byte-identical in `data/raw/`; a grep for the test file's identity values against `survey_responses.csv` found no matches. A `team_member` submitted the `s1` self-report form and `s1.overall_productivity` moved from 45.8 to 53.6 (n 6→7); a second `team_member` submitted the peer-rated `s2` form against a teammate picked from the new `/teammates` roster, producing distinct `subject_id`/`rater_id` and `rating_type=peer`. A `team_member` calling `/api/surveys/s1/upload` got 403 — this also closes out Phase 3's acceptance line above, which could not be exercised until this route existed. All test data was wiped by re-running `generate_synthetic_data.py` afterward, so the committed dataset is unchanged from its fixed-seed baseline. See STATUS.md's decisions log for the encoding bug caught during this verification and the one known gap left open (`GET /api/metrics/me` doesn't yet see live-submitted responses).
+
 **Upload before the form:** it gets real data in sooner, and it is the harder of the two.
 
 ---
@@ -140,32 +142,34 @@ Spec: [AI_SPEC.md](./AI_SPEC.md). **The sub-order here matters more than anywher
 
 ### 5a — Prove the render path with no LLM at all
 
-- [ ] The `ChartSpec` pydantic model with the `model_validator` arity rules.
-- [ ] `backend/services/charts/` — `POST /api/charts/resolve`, resolving a spec against the long frame. Apply the scope mask **after** validation; treat `spec.filters` as a preference, never a boundary. Handle the empty case with `empty_reason`. Cap series at `MAX_SERIES`.
-- [ ] `SpecChart` + `chartRegistry` in the frontend, with all four states (loading, suppressed, empty, error).
-- [ ] **Rewrite the five default widgets as checked-in specs rendered through `SpecChart`**, so there is exactly one rendering path.
-- [ ] Verify with **handwritten specs** — no model involved.
+- [x] The `ChartSpec` pydantic model with the `model_validator` arity rules — done 2026-08-14. `backend/chart_spec.py`, root-level like `scope.py`/`pseudonym.py` since it's shared by `charts/` and `ai/`.
+- [x] `backend/services/charts/` — `POST /api/charts/resolve`, resolving a spec against the long frame. Apply the scope mask **after** validation; treat `spec.filters` as a preference, never a boundary. Handle the empty case with `empty_reason`. Cap series at `MAX_SERIES` — done 2026-08-14.
+- [x] `SpecChart` + `chartRegistry` in the frontend, with all four states (loading, suppressed, empty, error) — done 2026-08-14.
+- [x] ~~Rewrite the five default widgets as checked-in specs rendered through `SpecChart`, so there is exactly one rendering path~~ — done 2026-08-14 for four of the five: KPI cards (five `type: "kpi"` specs), Evolution, and Disparity now render through `SpecChart`. **DISC profile is the deliberate exception** — kept on its existing `GET /api/metrics/disc`/`/me` endpoints; see STATUS.md's decisions log for why.
+- [x] Verify with **handwritten specs** — no model involved — done 2026-08-14, both via curl and in-browser for all three roles.
 
 ### 5b — Then add the model
 
-- [ ] `NimClient` — lazy key check, `temperature=0.1`, `response_format={"type":"json_object"}`, 20s timeout. **Importing the AI router must not raise when the key is missing.**
-- [ ] Build the system prompt at request time from `survey_schema.json`, including the real team ids and rounds, the arity rules, the worked examples, and **the `{"error": "..."}` escape hatch**.
-- [ ] `POST /api/ai/customize` — parse, validate, check metric keys against the schema, **retry exactly once** with the error and `difflib` close matches, then fail cleanly.
-- [ ] Log raw responses to `backend/data/ai_debug.log`; expose via `GET /api/ai/debug` for `super_user`.
+- [x] `NimClient` — lazy key check, `temperature=0.1`, `response_format={"type":"json_object"}`, 20s timeout. **Importing the AI router must not raise when the key is missing** — done 2026-08-14, verified by starting the app with `NVIDIA_API_KEY` unset.
+- [x] Build the system prompt at request time from `survey_schema.json`, including the real team ids and rounds, the arity rules, the worked examples, and **the `{"error": "..."}` escape hatch** — done 2026-08-14. The spec's enum lists (`type`/`group_by`/`aggregate`) are derived from `ChartSpec` via `typing.get_args` rather than hand-copied, so the prompt can't drift from the model.
+- [x] `POST /api/ai/customize` — parse, validate, check metric keys against the schema, **retry exactly once** with the error and `difflib` close matches, then fail cleanly — done 2026-08-14, verified live against the real NVIDIA NIM model.
+- [x] Log raw responses to `backend/data/ai_debug.log`; expose via `GET /api/ai/debug` for `super_user` — done 2026-08-14.
 
 ### 5c — Then persist
 
-- [ ] `charts.csv` with `page` and `position`; `GET`/`POST`/`DELETE /api/charts`.
-- [ ] The right sidebar: textarea with the 500-char cap, Generate, preview, Add to dashboard / Discard, error handling that **keeps the prompt text**.
-- [ ] The My Charts page.
+- [x] `charts.csv` with `page` and `position`; `GET`/`POST`/`DELETE /api/charts` — done 2026-08-14.
+- [x] The right sidebar: textarea with the 500-char cap, Generate, preview, Add to dashboard / Discard, error handling that **keeps the prompt text** — done 2026-08-14.
+- [x] The My Charts page — done 2026-08-14. Real `/my-charts` route; "Overview" also became a real `NavLink` (to `/`) so there's a way back.
 
 ### 5d — Then insights
 
-- [ ] The aggregate digest builder (post-suppression only).
-- [ ] `GET /api/ai/insights` + `POST /api/ai/insights/refresh`, cached in `ai_insights_cache.json`.
-- [ ] The `AiInsights` card.
+- [x] The aggregate digest builder (post-suppression only) — done 2026-08-14. Calls `MetricsService.kpis()`/`.disparity()` directly rather than duplicating their logic, so the digest can never describe a number that bypassed k-anonymity.
+- [x] `GET /api/ai/insights` + `POST /api/ai/insights/refresh`, cached in `ai_insights_cache.json` — done 2026-08-14.
+- [x] The `AiInsights` card — done 2026-08-14, replacing `AiInsightsPlaceholder` (removed).
 
 **Acceptance:** a handwritten spec renders before any model call exists; "compare cognitive load across teams" produces a valid chart; a nonsense prompt fails gracefully with the text preserved; a prompt naming a metric that does not exist gets corrected by the retry or fails cleanly; with `NVIDIA_API_KEY` unset the app still starts and the whole dashboard works.
+
+Verified 2026-08-14, live against the real NVIDIA NIM model (not just handwritten specs) for every clause: 5a's five handwritten specs plus a deliberate arity violation (422) and an out-of-range-round filter (empty ≠ suppressed) all resolved correctly via curl, then the migrated KpiCards/EvolutionTracker/DisparityCheck widgets were confirmed in-browser for `stakeholder`, `team_member`, and the suppressed 2-person `team-d`. "compare cognitive load across teams" and two other real prompts each produced a valid, correctly-scoped chart; a nonsense prompt and an out-of-domain prompt both got the model's `{"error": ...}` escape hatch cleanly, with the prompt text preserved in the textarea. `ai_debug.log` recorded both attempts of a forced retry case. Unset `NVIDIA_API_KEY` and restarted: app still started, `/api/health` reported `ai_configured: false`, `/api/ai/customize` and `/api/ai/insights` both returned the not-configured message with HTTP 200, and the rest of the dashboard (KPIs, DISC, Evolution, Disparity) kept working. A chart added via the sidebar survived a full page reload (closes end-to-end step 10 below). See STATUS.md's decisions log for four deliberate deviations from a literal reading of this checklist.
 
 **Why 5a comes first:** introducing the model before the render path is proven means debugging two unknowns at once. When nothing appears on screen you cannot tell whether the model produced a bad spec or the renderer cannot draw a good one. Get 5a working with a spec you typed yourself, and every later failure has exactly one possible cause. This is the sequencing mistake most likely to cost days.
 
@@ -173,15 +177,21 @@ Spec: [AI_SPEC.md](./AI_SPEC.md). **The sub-order here matters more than anywher
 
 ## Phase 6 — Polish
 
-- [ ] Loading skeletons on every widget.
-- [ ] Error toasts for failed mutations.
-- [ ] `n` visible on every aggregate and every tooltip.
-- [ ] The scale-assumption footnote, wherever numbers are shown.
-- [ ] The DISC caveat line (if not already in place from Phase 2).
-- [ ] The differencing-across-rounds limitation noted in the UI.
-- [ ] Sidebar collapse; the sub-1200px slide-over for the right sidebar.
-- [ ] Dark mode verified against the dark palette values.
-- [ ] Open the app and look at every widget for label collisions and overflow — the palette is validated, the layout is not.
+- [x] Loading skeletons on every widget — done 2026-08-14. `KpiCards`/`EvolutionTracker`/`DisparityCheck`'s chart body already had this via `SpecChart`; `DiscProfile` and `AiInsights` were still using a plain "Loading…" `PlaceholderCard` and were switched to `SkeletonCard`.
+- [x] Error toasts for failed mutations — done 2026-08-14. New `ToastContext`/`ToastStack` (top-right, auto-dismiss, click-to-dismiss). Wired into the two mutations that previously had **no** error handling at all (`RightSidebar`'s "Add to dashboard", `MyCharts`'s delete button) and into `AiInsights`'s Refresh, whose failure used to blank out already-loaded good bullets — it now toasts and leaves the card alone. `Survey`/`Admin`/the AI-generate panel keep their existing spec-mandated inline errors.
+- [x] `n` visible on every aggregate and every tooltip — done 2026-08-14. Already true everywhere via `optionsFor.js` except `DiscProfile`'s Radar/Doughnut, which build their own Chart.js options outside that shared path (a deliberate exception, see STATUS.md) and had no tooltip callback at all; both now show `(n = ...)`.
+- [x] The scale-assumption footnote, wherever numbers are shown — done 2026-08-14. Previously only shown on the `Survey` form. `DashboardContext` now fetches the current survey's schema and exposes `scaleAssumed`; `KpiCards`, `DiscProfile`, `EvolutionTracker`, and `DisparityCheck` each render the footnote when it's true (both `s1`/`s2` today, since both are still `"assumed": true`).
+- [x] The DISC caveat line (if not already in place from Phase 2) — already in place since Phase 2 (`disc.caveat`, `DiscProfile.jsx`). Nothing to build.
+- [x] The differencing-across-rounds limitation noted in the UI — done 2026-08-14. One-sentence footnote added to `EvolutionTracker` and `KpiCards` (the two widgets that show `delta_vs_previous_round`/round comparisons); `n` visibility itself already existed.
+- [x] Sidebar collapse; the sub-1200px slide-over for the right sidebar — done 2026-08-14. Left sidebar collapses to an icon rail (emoji glyph per nav item, `title` tooltip, state in `MainLayout`). Right sidebar becomes a fixed slide-over with a floating toggle and backdrop below 1200px via a new `theme.css` media query; unchanged as a static column above it.
+- [x] Dark mode verified against the dark palette values — done 2026-08-14, in-browser (the session's OS/Chrome theme is dark, so this was the default render, not an emulated one). Every widget, the collapsed left sidebar, and the DISC tooltip all matched the documented dark tokens; no hardcoded colors found.
+- [x] Open the app and look at every widget for label collisions and overflow — done 2026-08-14. No new overflow found; the existing `min-width: 0` pattern on `.overview-grid > div`/`.chart-container` was left untouched and continued to hold up under the new footnotes and the collapsed-sidebar reflow.
+
+**Bundled in, not on the original checklist:** `DisparityCheck`'s metric dropdown used to call `GET /api/metrics/kpis` (scope-filtered) to populate itself, which meant a `team_member` on a suppressed team never got a successful response and the dropdown was stuck on "Loading…" forever — a real bug flagged in STATUS.md's Phase 5a decisions log as reasonable to fix alongside this phase. It now derives its options from the same schema fetch the scale-assumption footnote needed anyway, which has no scope at all, so it can't break this way again. Verified live logged in as a `team-d` (2-person, suppressed) `team_member`: the dropdown populates and the chart renders normally.
+
+**Acceptance:** every widget shows a shimmer skeleton while loading, never bare "Loading…" text; DISC's tooltips show `n` alongside every other chart's; the scale-assumption and differencing-across-rounds footnotes appear on every numeric widget; a failed chart save, chart delete, or insights refresh surfaces a dismissible toast without losing the user's in-progress state (prompt text, existing insights); the left sidebar collapses to an icon rail and the right sidebar becomes a slide-over below 1200px; dark mode matches FRONTEND_SPEC.md §4 with no hardcoded colors.
+
+Verified 2026-08-14, in-browser via the Chrome browser tools, logged in as both a normal (`team-a`) and a suppressed (`team-d`) `team_member`: skeletons render on first load for `DiscProfile`/`AiInsights`/`DisparityCheck`; hovering a DISC radar/doughnut point shows `D: 30.4 (n = 6)`; KPI cards and Evolution show both new footnotes, DISC and Disparity show the scale-assumption footnote; collapsing the left sidebar reflows the KPI row from 2 to 4 columns and keeps icons + hover tooltips; a simulated `POST /api/charts` failure (fetch patched in-page for the test) produced the toast "Could not save chart: Simulated network failure" while leaving the prompt and chart preview in place, and nothing was persisted (confirmed empty on My Charts). `npm run lint` (oxlint) and `npm run build` both stayed clean. The sub-1200px right-sidebar breakpoint was confirmed via `window.matchMedia('(max-width: 1200px)').matches` and the toggle button's computed `display` flipping to `flex` under a narrow viewport — the sandbox's window-resize automation proved unreliable for a full visual screenshot at that width, so that specific breakpoint is programmatically, not visually, verified; the CSS itself mirrors the already-working left-sidebar/backdrop pattern.
 
 ---
 

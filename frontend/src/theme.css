@@ -113,6 +113,12 @@ body {
   flex-shrink: 0;
 }
 
+.right-sidebar {
+  /* Wider than the left sidebar -- it has to fit a chart preview. */
+  width: 320px;
+  overflow-y: auto;
+}
+
 .left-sidebar ul {
   list-style: none;
   margin: 0;
@@ -140,6 +146,33 @@ body {
   margin: 0.75rem 0;
 }
 
+.left-sidebar li,
+.left-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.left-sidebar-toggle {
+  background: none;
+  border: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0 0 0.75rem;
+}
+
+.left-sidebar.collapsed {
+  width: 52px;
+  padding: 1rem 0.5rem;
+}
+
+.left-sidebar.collapsed li,
+.left-sidebar.collapsed a,
+.left-sidebar.collapsed .left-sidebar-toggle {
+  justify-content: center;
+}
+
 .right-sidebar textarea {
   width: 100%;
   min-height: 100px;
@@ -154,6 +187,82 @@ body {
 
 .right-sidebar button {
   margin-top: 0.5rem;
+}
+
+.right-sidebar-counter {
+  text-align: right;
+  color: var(--color-ink-muted);
+  font-size: 0.75rem;
+  margin-top: 0.2rem;
+}
+
+.right-sidebar-preview {
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-gridline);
+  padding-top: 1rem;
+}
+
+.right-sidebar-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.right-sidebar-actions button {
+  flex: 1;
+}
+
+.right-sidebar-history {
+  margin-top: 1rem;
+}
+
+.right-sidebar-history ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.right-sidebar-history-item {
+  background: none;
+  border: none;
+  color: var(--color-ink-secondary);
+  font-size: 0.8rem;
+  text-align: left;
+  padding: 0.3rem 0;
+  cursor: pointer;
+  width: 100%;
+}
+
+.right-sidebar-history-item:hover {
+  color: var(--color-ink-primary);
+}
+
+.my-chart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ai-insights-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--color-ink-secondary);
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ai-insights-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  gap: 1rem;
+}
+
+.ai-insights-footer button {
+  margin-top: 0;
+  white-space: nowrap;
 }
 
 .center-panel {
@@ -237,7 +346,8 @@ body {
 
 .overview-grid .grid-kpis,
 .overview-grid .grid-disparity,
-.overview-grid .grid-ai {
+.overview-grid .grid-ai,
+.overview-grid .grid-extra {
   grid-column: 1 / -1;
 }
 
@@ -268,6 +378,24 @@ body {
   color: var(--color-ink-muted);
   font-size: 0.8rem;
   margin-top: 0.5rem;
+}
+
+.skeleton-shimmer {
+  height: 200px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-plane) 25%, var(--color-gridline) 50%, var(--color-plane) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.notice-card {
+  text-align: center;
+  color: var(--color-ink-muted);
 }
 
 .disc-caveat {
@@ -342,6 +470,102 @@ body {
   color: var(--status-critical);
   font-size: 0.85rem;
   margin: 0;
+}
+
+.toast-stack {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 320px;
+}
+
+.toast {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface);
+  color: var(--status-critical);
+  border: 1px solid var(--status-critical);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Right sidebar: a static column above 1200px (its default state, styled
+   earlier in this file); below 1200px it becomes a slide-over panel instead
+   of a column, opened by a floating toggle button and closed by its own
+   close button or the backdrop. Both the toggle and the close/backdrop stay
+   hidden above the breakpoint, where the column is always visible already. */
+.right-sidebar-toggle {
+  display: none;
+}
+
+.right-sidebar-close {
+  display: none;
+}
+
+.right-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .right-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    z-index: 60;
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    box-shadow: -2px 0 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .right-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .right-sidebar-close {
+    display: block;
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    font-size: 1rem;
+  }
+
+  .right-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--color-gridline);
+    background: var(--color-ink-primary);
+    color: var(--color-surface);
+    font-size: 1.2rem;
+    cursor: pointer;
+    z-index: 55;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+
+  .right-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 50;
+  }
 }
 
 .disc-layout {

@@ -8,3 +8,92 @@
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
 [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
 [2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m23:28:57[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mdependency optimized: [33mreact-router-dom[32m[39m
+[2m23:28:57[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32moptimized dependencies changed. reloading[39m
+[2m23:28:57[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mInvalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+[2m23:28:57[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mInvalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons:
+1. You might have mismatching versions of React and the renderer (such as React DOM)
+2. You might be breaking the Rules of Hooks
+3. You might have more than one copy of React in the same app
+See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+[2m23:28:57[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mTypeError[22m: Cannot read properties of null (reading 'useRef')
+[39m > exports.useRef node_modules/react/cjs/react.development.js:1260:33
+ > BrowserRouter node_modules/.vite/deps/react-router-dom.js?v=03dce975:7235:32
+ > Object.react_stack_bottom_frame node_modules/.vite/deps/react-dom_client.js?v=806d4f79:12864:12
+ > renderWithHooks node_modules/.vite/deps/react-dom_client.js?v=806d4f79:4211:19
+ > updateFunctionComponent node_modules/.vite/deps/react-dom_client.js?v=806d4f79:5567:16
+ > beginWork node_modules/.vite/deps/react-dom_client.js?v=806d4f79:6138:20
+ > runWithFiberInDEV node_modules/.vite/deps/react-dom_client.js?v=806d4f79:850:66
+ > performUnitOfWork node_modules/.vite/deps/react-dom_client.js?v=806d4f79:8427:92
+ > workLoopSync node_modules/.vite/deps/react-dom_client.js?v=806d4f79:8323:37
+ > renderRootSync node_modules/.vite/deps/react-dom_client.js?v=806d4f79:8307:6
+
+[2m23:28:57[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <BrowserRouter> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m04:01:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/context/AuthContext.jsx, /src/pages/Admin.jsx, /src/pages/Survey.jsx, /src/widgets/KpiCards.jsx, /src/widgets/EvolutionTracker.jsx, /src/widgets/DiscProfile.jsx, /src/widgets/DisparityCheck.jsx[22m
+[2m04:01:57[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DisparityCheck.jsx[22m
+[2m04:02:37[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/KpiCards.jsx[22m
+[2m04:02:40[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/EvolutionTracker.jsx[22m
+[2m04:03:24[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m04:03:32[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DisparityCheck.jsx[22m
+[2m04:12:48[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/components/charts/SpecChart.jsx[22m
+[2m04:24:54[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/context/AuthContext.jsx, /src/pages/Admin.jsx, /src/pages/Survey.jsx, /src/widgets/DiscProfile.jsx, /src/widgets/DisparityCheck.jsx, /src/components/charts/SpecChart.jsx[22m
+[2m04:24:54[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/context/AuthContext.jsx[22m Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m04:24:54[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/pages/Login.jsx, /src/layout/TopNav.jsx, /src/layout/LeftSidebar.jsx[22m
+[2m04:25:01[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/context/DashboardContext.jsx[22m
+[2m04:25:01[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/context/DashboardContext.jsx[22m Could not Fast Refresh ("useDashboard" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m04:25:01[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/layout/TopNav.jsx, /src/widgets/KpiCards.jsx, /src/layout/LeftSidebar.jsx, /src/widgets/EvolutionTracker.jsx, /src/widgets/DiscProfile.jsx, /src/widgets/DisparityCheck.jsx[22m
+[2m04:25:09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/MainLayout.jsx[22m
+[2m04:25:15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/MainLayout.jsx[22m
+[2m04:25:18[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m04:25:32[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/RightSidebar.jsx[22m
+[2m04:25:41[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx[22m
+[2m04:25:44[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx[22m
+[2m04:25:53[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/LeftSidebar.jsx[22m
+[2m04:26:04[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m04:26:10[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m04:36:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/context/AuthContext.jsx, /src/pages/Admin.jsx, /src/pages/Survey.jsx, /src/widgets/DiscProfile.jsx, /src/widgets/DisparityCheck.jsx, /src/components/charts/SpecChart.jsx, /src/context/DashboardContext.jsx, /src/layout/RightSidebar.jsx[22m
+[2m04:36:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/context/AuthContext.jsx[22m Could not Fast Refresh ("useAuth" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m04:36:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/pages/Login.jsx, /src/layout/TopNav.jsx, /src/layout/LeftSidebar.jsx[22m
+[2m04:36:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/context/DashboardContext.jsx[22m Could not Fast Refresh ("useDashboard" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m04:36:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx, /src/layout/TopNav.jsx, /src/widgets/KpiCards.jsx, /src/layout/LeftSidebar.jsx, /src/widgets/EvolutionTracker.jsx, /src/widgets/DiscProfile.jsx, /src/widgets/DisparityCheck.jsx, /src/layout/MainLayout.jsx, /src/layout/RightSidebar.jsx, /src/pages/MyCharts.jsx[22m
+[2m04:36:24[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/MainLayout.jsx[22m
+[2m04:36:27[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/MainLayout.jsx[22m
+[2m04:36:34[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/AiInsightsPlaceholder.jsx[22m
+[2m04:36:34[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22m[vite] Failed to reload /src/widgets/AiInsightsPlaceholder.jsx. This could be due to syntax errors or importing non-existent modules. (see errors above)
+[2m04:36:39[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m10:22:10[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DisparityCheck.jsx, /src/widgets/KpiCards.jsx, /src/widgets/EvolutionTracker.jsx[22m
+[2m10:22:14[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/context/DashboardContext.jsx[22m
+[2m10:22:19[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/context/DashboardContext.jsx[22m
+[2m10:22:22[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/context/DashboardContext.jsx[22m
+[2m10:22:41[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DisparityCheck.jsx[22m
+[2m10:22:57[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DiscProfile.jsx[22m
+[2m10:23:01[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DiscProfile.jsx[22m
+[2m10:23:04[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DiscProfile.jsx[22m
+[2m10:23:13[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/DiscProfile.jsx[22m
+[2m10:23:18[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/AiInsights.jsx[22m
+[2m10:23:21[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/AiInsights.jsx[22m
+[2m10:23:30[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/KpiCards.jsx[22m
+[2m10:23:44[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/KpiCards.jsx[22m
+[2m10:23:50[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/EvolutionTracker.jsx[22m
+[2m10:24:08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m10:24:11[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx[22m
+[2m10:24:17[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.jsx[22m
+[2m10:24:32[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/MainLayout.jsx[22m
+[2m10:24:42[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/RightSidebar.jsx[22m
+[2m10:24:49[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/RightSidebar.jsx[22m
+[2m10:24:53[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/RightSidebar.jsx[22m
+[2m10:24:56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/RightSidebar.jsx[22m
+[2m10:25:03[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/MyCharts.jsx[22m
+[2m10:25:11[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/AiInsights.jsx[22m
+[2m10:25:17[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/widgets/AiInsights.jsx[22m
+[2m10:25:32[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/layout/LeftSidebar.jsx[22m
+[2m10:25:41[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m
+[2m10:25:58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/theme.css[22m

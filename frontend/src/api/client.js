@@ -85,4 +85,52 @@ export function uploadSurveyCsv(surveyId, formData) {
   return apiFetch(`/surveys/${surveyId}/upload`, { method: 'POST', body: formData })
 }
 
+export function resolveChart(spec) {
+  return apiFetch('/charts/resolve', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(spec),
+  })
+}
+
+export function listCharts(surveyId, page) {
+  const p = new URLSearchParams({ survey_id: surveyId })
+  if (page) p.set('page', page)
+  return apiFetch(`/charts?${p}`)
+}
+
+export function saveChart(body) {
+  return apiFetch('/charts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteChart(chartId) {
+  return apiFetch(`/charts/${chartId}`, { method: 'DELETE' })
+}
+
+export function customizeChart(prompt, surveyId, page) {
+  return apiFetch('/ai/customize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, survey_id: surveyId, page }),
+  })
+}
+
+export function getAiInsights(surveyId, teamId, round) {
+  const p = new URLSearchParams({ survey_id: surveyId })
+  if (teamId) p.set('team_id', teamId)
+  if (round) p.set('round', round)
+  return apiFetch(`/ai/insights?${p}`)
+}
+
+export function refreshAiInsights(surveyId, teamId, round) {
+  const p = new URLSearchParams({ survey_id: surveyId })
+  if (teamId) p.set('team_id', teamId)
+  if (round) p.set('round', round)
+  return apiFetch(`/ai/insights/refresh?${p}`, { method: 'POST' })
+}
+
 export { apiFetch, BASE_URL, TOKEN_KEY }
