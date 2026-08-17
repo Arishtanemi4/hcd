@@ -23,7 +23,7 @@ Read [PLAN.md](./PLAN.md) for context, [API_SPEC.md](./API_SPEC.md) for the endp
 │  Style   │  ├─────────────────────────┤     │                      │
 │ Compar-  │  │ AI insights             │     │  ── preview ──       │
 │  ison    │  └─────────────────────────┘     │  [Add] [Discard]     │
-│ My Charts│                                  │                      │
+│ Dashboard│                                  │                      │
 │ ─────────│                                  │                      │
 │ Survey   │                                  │                      │
 │ Admin    │                                  │                      │
@@ -51,9 +51,11 @@ Dashboard pages, all built into the frontend — there is no persistence for pag
 | Team Health | KPI cards + evolution tracker, larger |
 | Working Style | DISC profile, larger, plus per-dimension detail |
 | Comparison | Disparity check, larger, with the metric dropdown |
-| My Charts | Saved AI-generated charts |
+| Dashboard | Saved AI-generated charts — reorderable by drag-and-drop, deletable. Renamed from "My Charts" in Phase 7; its route (`/dashboard`) and stored `charts.csv` `page` value (`"dashboard"`) both changed with it. |
 
-Below a divider: **Survey** (all roles) and **Admin** (`super_user` only).
+Team Health, Working Style, and Comparison are real `NavLink`s as of Phase 7 (each mounting the existing widget(s) named above, at a larger size, via a dedicated page component) — before Phase 7 they were static, non-clickable `<li>` text with no route behind them.
+
+Below a divider: **Survey** (all roles) and **Admin** (`team_member` and `super_user` — see § 6.2).
 
 ### RightSidebar — the AI prompt
 
@@ -74,17 +76,23 @@ Below a divider: **Survey** (all roles) and **Admin** (`super_user` only).
 
 | Path | Page | Guard |
 |---|---|---|
-| `/login` | Login | Public |
-| `/` | Dashboard | Authenticated |
+| `/login` | Login | Public. Not actually a routed path — logged-out visitors always see `Login`, state-toggled (see below) to `Signup`, regardless of URL. |
+| `/` | Overview | Authenticated |
+| `/team-health` | Team Health (Phase 7) | Authenticated |
+| `/working-style` | Working Style (Phase 7) | Authenticated |
+| `/comparison` | Comparison (Phase 7) | Authenticated |
+| `/dashboard` | Dashboard — renamed from `/my-charts` in Phase 7 | Authenticated |
 | `/survey/:surveyId` | Survey form | Authenticated |
 | `/profile` | Profile | Authenticated |
-| `/admin` | Admin (upload, users, AI debug) | `super_user` |
+| `/admin` | Admin (CSV upload; users, AI debug for `super_user`) | `team_member` and `super_user` as of Phase 7 (was `super_user`-only) |
+
+Sign-up is reached the same way Login already is — toggled in the logged-out view, not a routed `/signup` path. A "Create an account" link on `Login` switches to `Signup`; "Already have an account? Log in" switches back.
 
 ### Two contexts, no Redux
 
-**`AuthContext`** — `{ user, token, role, login(), logout() }`. The token is kept in `localStorage` and restored on boot via `GET /api/auth/me`.
+**`AuthContext`** — `{ user, token, role, login(), signup(), logout() }`. `signup(name, email, password, teamId)` calls `POST /api/auth/signup` and, on success, logs the new user in exactly like `login()` does — same token-in-`localStorage` path.
 
-**`DashboardContext`** — `{ surveyId, teamId, round, page, charts, addChart(), removeChart() }`. Every widget reads its filters from here, so changing the survey picker updates all of them at once.
+**`DashboardContext`** — `{ surveyId, teamId, round, page, charts, addChart(), removeChart(), reorderCharts() }`. Every widget reads its filters from here, so changing the survey picker updates all of them at once. `reorderCharts(chartIds)` (Phase 7) calls `PATCH /api/charts/reorder` after a drag-and-drop and optimistically re-sorts local `charts` state.
 
 ### The role in Context is not a security boundary
 
@@ -323,14 +331,20 @@ Client-side: check every item is answered before enabling submit. Then `POST` an
 
 ### 6.2 Admin CSV upload — `/admin`
 
-`super_user` only.
+**As of Phase 7, `team_member` and `super_user`** (was `super_user`-only). The upload form itself is unchanged for either role; what differs is scope, enforced server-side, not in this UI: a `team_member`'s upload always lands under their own team regardless of what the CSV's team column says (see [API_SPEC.md](./API_SPEC.md)'s upload endpoint).
 
 1. File input.
 2. **A required round label.** Not optional, no default — see [DATA_MODEL.md](./DATA_MODEL.md) § 5.
 3. A preview table of detected column → item-key mapping, including which column (if any) identifies the person. Columns that mapped to nothing, and columns typed `ignore`, are listed explicitly so nothing disappears silently.
 4. Upload, then render the result: rows added, rows rejected, and the error list **with row and column named**.
 
-The admin page also holds the user list and, for prompt debugging, the AI debug log from `GET /api/ai/debug`.
+The user list and, for prompt debugging, the AI debug log from `GET /api/ai/debug` stay `super_user`-only within this same page.
+
+### 6.3 Sign-up (Phase 7)
+
+Reached by toggling out of the logged-out `Login` view (see § 2's Routes note), not a separate routed page. Fields: name, email, password, and a team picker (the same fixed team list `DashboardContext` already hardcodes). Client-side, reuse `Login.jsx`'s existing style classes (`login-page`, `login-form`, `login-brand`, `login-error`) so the two forms read as one flow, not two designs.
+
+On success, `AuthContext.signup()` logs the new account straight in — no separate "now log in" step. On a duplicate email, show the server's 409 message inline the same way `Login` shows a bad-password error (`.login-error`), and leave the form's values in place so the user can just change the email rather than retype everything.
 
 ---
 

@@ -47,6 +47,11 @@ These were decided with the project owner. Do not revisit them mid-build; if one
 | 5 | **Answer scales are configurable per survey** — 1–5 Likert, 1–10 rating, and 0–100 slider are all supported; everything normalizes to 0–100 for display. | The source survey document specifies no scale at all, so hardcoding one would bake in a guess. |
 | 6 | **The two surveys stay fully separate.** Metric keys are survey-scoped (`s1.cognitive_load`, `s2.cognitive_load`); a survey picker in the UI switches between them. | They are different instruments with different wording, scales, and populations. Merging them is a psychometric error you cannot undo afterwards. |
 | 7 | **Respondents are anonymous. Only the team is identifiable.** | This is a hard constraint from the project owner and it shapes the data model, the API, and every widget. See [DATA_MODEL.md](./DATA_MODEL.md) § "Anonymity rules". |
+| 8 | **CSV upload is widened to `team_member` + `super_user`** (Phase 7); `stakeholder` stays view-only. A `team_member` caller's `team_id` is forced server-side to their own `scope.team_id` on every uploaded row — the CSV's team column is ignored for that role. | Letting a team self-serve their own survey data in speeds up intake, but the existing pipeline trusted the CSV's team column outright, which only ever a `super_user` could exploit. Once a non-admin can call it, that trust has to be scoped to "your own team only". |
+| 9 | **Sign-up creates `team_member` accounts only**, picking a team from the same fixed team list the app already hardcodes. `stakeholder`/`super_user` stay admin-provisioned only (generator or manual `users.csv` edit). | Self-service account creation shouldn't be able to grant elevated visibility; every self-signed-up account starts with the most restricted role and a real team, same as any seeded team member. |
+| 10 | **Dashboard chart reordering is a bulk operation** — the client sends the full ordered list of `chart_id`s for a page after a drag-and-drop, and one endpoint rewrites every affected row's `position`. | Matches how a drag-and-drop list naturally reports its result (a final order), and avoids N sequential move-up/move-down calls for one drag. |
+| 11 | **"My Charts" is renamed "Dashboard"**, including its stored `page` key (`"my-charts"` → `"dashboard"`). Existing `charts.csv` rows are migrated once, not left on the old key. | A silent key rename would orphan every chart already saved to that page — real charts would stop appearing under the new nav label with no error. |
+| 12 | **Team Health / Working Style / Comparison reuse the existing widgets, larger** — no new metrics endpoints. Team Health mounts `KpiCards`+`EvolutionTracker`; Working Style mounts `DiscProfile`; Comparison mounts `DisparityCheck`. | The backing data (`kpis`, `disc`, `evolution`, `disparity`) already exists and is already correct; these three pages were always meant to be "the same widgets, standalone" per § 1 LeftSidebar table in [FRONTEND_SPEC.md](./FRONTEND_SPEC.md), not a new data surface. |
 
 ---
 
@@ -121,7 +126,11 @@ hcd/
         │       └── AiInsights.jsx
         └── pages/
             ├── Login.jsx
-            ├── Dashboard.jsx
+            ├── Signup.jsx           # Phase 7
+            ├── Dashboard.jsx        # renamed from MyCharts.jsx (Phase 7) — reorderable, deletable saved charts
+            ├── TeamHealth.jsx       # Phase 7
+            ├── WorkingStyle.jsx     # Phase 7
+            ├── Comparison.jsx       # Phase 7
             ├── Survey.jsx
             ├── Profile.jsx
             └── Admin.jsx
@@ -187,6 +196,7 @@ Install from conda-forge where possible; `openai` comes from pip. Per the root `
 | `vite` | Dev server and build. |
 | `react-router-dom` | Routing. |
 | `chart.js`, `react-chartjs-2` | Every chart. |
+| `@dnd-kit/core`, `@dnd-kit/sortable` | Drag-and-drop chart reordering on the Dashboard page (Phase 7). |
 
 **No Tailwind, no TypeScript, no component library.** Styling is plain CSS with custom properties in a single `theme.css`. This is a direct application of "Simplicity First": a five-widget dashboard does not need a build-time CSS framework, and every config file added is a file the next person has to understand before they can change a colour.
 
@@ -227,6 +237,8 @@ Two layers, both required:
 2. **The scope mask** — applied inside the metrics service from the caller's role and `team_id`. Answers "which rows may you see".
 
 The role held in React Context and the token in `localStorage` are **UI convenience only**. Every endpoint re-derives the role from the token on every request. Hiding a nav item is presentation, never a security boundary.
+
+As of Phase 7, `team_member` accounts can also originate from self-signup (`POST /api/auth/signup`), not only the seed generator — signup always assigns `role=team_member` and a chosen `team_id`, never `stakeholder`/`super_user`. CSV upload (`POST /api/surveys/{id}/upload`) is likewise no longer `super_user`-exclusive: `team_member` may call it too, scoped to their own team — see locked decision 8.
 
 ---
 

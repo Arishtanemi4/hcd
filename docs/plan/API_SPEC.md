@@ -76,6 +76,29 @@ Tokens are signed with `itsdangerous.URLSafeTimedSerializer(HCD_SECRET)`, which 
 
 Any authenticated role. Returns the same `user` object as login. The frontend calls it on boot to restore a session from a stored token.
 
+### `POST /api/auth/signup`
+
+Public. Creates a new `team_member` account — signup can never produce a `stakeholder` or `super_user`.
+
+**Request**
+```json
+{ "name": "Priya", "email": "priya@example.com", "password": "...", "team_id": "team-b" }
+```
+
+**Response 201**
+```json
+{
+  "token": "eyJ1c2VyX2lkIjoi...",
+  "user": { "user_id": "u-21", "name": "Priya", "role": "team_member", "team_id": "team-b" }
+}
+```
+
+Same token shape as login, so the frontend can log the new user straight in — no separate login step. `team_id` must be one of the app's fixed teams (`team-a`..`team-d`, the same list `DashboardContext` already hardcodes).
+
+**Response 409** — `{"error": "An account with that email already exists"}`. Email uniqueness is checked case-insensitively against `users.csv`.
+
+Uses the same `make_salt()`/`hash_password()` helpers as login — a signup row goes through the identical pbkdf2 scheme, never a bare-hash shortcut.
+
 ---
 
 ## 2. Surveys — `/api/surveys`
@@ -146,7 +169,7 @@ The server derives everything else and never trusts the client for it:
 
 ### `POST /api/surveys/{survey_id}/upload`
 
-**`super_user` only.** Multipart form.
+**`team_member` or `super_user`** (not `stakeholder`, who stays view-only). Multipart form.
 
 | Field | Required | Notes |
 |---|---|---|
@@ -155,6 +178,8 @@ The server derives everything else and never trusts the client for it:
 | `subject_column` | no | Which column identifies the person, if any. Relevant to open assumption 4 in [DATA_MODEL.md](./DATA_MODEL.md). |
 
 Runs the pipeline in [DATA_MODEL.md](./DATA_MODEL.md) § 5: save verbatim → map columns → pseudonymize → validate → melt to long → append.
+
+**Team scoping for `team_member` callers (Phase 7):** the CSV's own team meta column (`group number` for `s1`, `Team` for `s2`) is trusted only when the caller is `super_user`. For a `team_member` caller, every uploaded row's `team_id` is forced to the caller's own `scope.team_id`, and the CSV's team column is ignored — a non-admin can only ever contribute their own team's data, regardless of what the file claims.
 
 **Response 200**
 ```json
@@ -362,6 +387,21 @@ Saves a chart to a page. Body: `{survey_id, page, title, spec, source_prompt}`. 
 
 Deletes a saved chart. A user may delete only their own; `super_user` may delete any.
 
+### `PATCH /api/charts/reorder`
+
+Rewrites `position` for every chart on a page after a drag-and-drop reorder (Phase 7). A bulk operation, not a per-chart move — the client always sends the complete new order.
+
+**Request**
+```json
+{ "survey_id": "s1", "page": "dashboard", "chart_ids": ["c-3", "c-1", "c-2"] }
+```
+
+`chart_ids` must be exactly the set of chart ids the caller already has on that survey+page (own charts only, unless `super_user`) — just reordered. `position` becomes each id's index in the given list.
+
+**Response 200** — `{"reordered": true}`
+
+**Response 400** — the given `chart_ids` set doesn't match the caller's existing charts for that page (a stale client, or an id belonging to someone else's chart).
+
 ---
 
 ## 5. AI — `/api/ai`
@@ -429,15 +469,16 @@ The frontend shell calls this in Phase 0 to prove the two halves talk to each ot
 
 | Endpoint | `team_member` | `stakeholder` | `super_user` |
 |---|---|---|---|
+| `POST /auth/signup` | Public — creates the caller a `team_member` account | Public | Public |
 | `POST /auth/login`, `GET /auth/me` | ✅ | ✅ | ✅ |
 | `GET /surveys`, `GET /surveys/{id}/schema` | ✅ | ✅ | ✅ |
 | `POST /surveys/{id}/responses` | ✅ | ✅ | ✅ |
-| `POST /surveys/{id}/upload` | ❌ | ❌ | ✅ |
+| `POST /surveys/{id}/upload` | ✅ — own `team_id` forced onto every row | ❌ | ✅ — CSV's own team column trusted |
 | `GET /metrics/kpis`, `/disc`, `/evolution` | Own team only | All teams | All teams |
 | `GET /metrics/me` | Own data | Own data | Own data |
 | `GET /metrics/disparity` | Own team named, others anonymized | All named | All named |
 | `POST /charts/resolve` | Scoped | All teams | All teams |
-| `GET`/`POST`/`DELETE /charts` | Own charts | Own charts | Any chart |
+| `GET`/`POST`/`DELETE`/`PATCH .../reorder /charts` | Own charts | Own charts | Any chart |
 | `POST /ai/customize`, `GET /ai/insights` | Scoped | Scoped | Scoped |
 | `GET /ai/debug` | ❌ | ❌ | ✅ |
 

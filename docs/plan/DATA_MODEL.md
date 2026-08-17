@@ -277,6 +277,8 @@ append to survey_responses.csv
 
 Returns `{rows_added, rows_rejected, errors: [{row, column, reason}]}`. Errors name the row and column — an import that fails with "invalid value" and no location is not debuggable.
 
+**Team scoping, Phase 7:** the diagram's column-mapping step resolves a `team_id` from the CSV's own team meta column (`group number`/`Team`) only when the caller is `super_user`. For a `team_member` caller — newly allowed to upload as of Phase 7 — that resolved value is discarded and every row's `team_id` is overwritten with the caller's own `scope.team_id` instead. This is enforced in the service, after column mapping and before the melt-to-long step, so a `team_member` cannot use the upload path to write data under a different team's name.
+
 ---
 
 ## 6. Anonymity rules
@@ -349,6 +351,8 @@ In the upload pipeline, `Rater`, `Person`, and `Id` are hashed and the originals
 | `role` | `super_user` \| `stakeholder` \| `team_member` |
 | `team_id` | The team whose data they may see |
 
+**Self-signup rows (Phase 7):** `POST /api/auth/signup` inserts a row here the same shape as any other — `role` is always `team_member`, `team_id` is whatever the signup form's team picker sent. No new columns are needed for signup; it reuses this exact schema.
+
 ### `charts.csv`
 
 | Column | Notes |
@@ -365,13 +369,17 @@ In the upload pipeline, `Rater`, `Person`, and `Id` are hashed and the originals
 
 `spec_json` contains commas and quotes. Write it with pandas' default quoting (`QUOTE_MINIMAL` with `"` as quotechar) and read it back with `pd.read_csv` defaults — do not hand-roll CSV serialization for this column.
 
+**`position` becomes mutable in Phase 7.** Through Phase 6 it was append-only — assigned once at `save_chart()` time and never touched again. `PATCH /api/charts/reorder` (see [API_SPEC.md](./API_SPEC.md) § 4) now rewrites it in bulk after a drag-and-drop, for every chart on a page at once.
+
+**`page` value migration (Phase 7):** "My Charts" was renamed "Dashboard", and the stored `page` value renames with it — existing rows with `page="my-charts"` must be updated to `page="dashboard"` in one pass before or alongside the frontend rename ships. Skipping this orphans every chart already saved to that page: they'd stop appearing under the new nav label with no error, since `GET /api/charts?page=dashboard` would simply return nothing for them.
+
 ### `ai_insights_cache.json`
 
 Keyed by `f"{survey_id}:{team_id}:{round}"`, holding `{bullets, generated_at}`.
 
 ### There is no `dashboards.csv` in v0
 
-A dashboard is an ordered list of charts, and `page` + `position` on `charts.csv` already expresses exactly that. The left sidebar's pages (Overview, Team Health, Working Style, Comparison, My Charts) are built into the frontend and need no persistence.
+A dashboard is an ordered list of charts, and `page` + `position` on `charts.csv` already expresses exactly that — Phase 7's drag-and-drop reorder writes through this same column, it doesn't need a new one. The left sidebar's pages (Overview, Team Health, Working Style, Comparison, Dashboard) are built into the frontend and need no persistence.
 
 Add a dashboards table when — and only when — the project owner asks for user-created pages.
 

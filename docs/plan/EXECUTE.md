@@ -195,6 +195,25 @@ Verified 2026-08-14, in-browser via the Chrome browser tools, logged in as both 
 
 ---
 
+## Phase 7 — Customizable dashboard, self-serve upload, sign-up, and the remaining nav pages
+
+**Goal:** four project-owner-requested features land on top of the completed Phase 0–6 build: a reorderable/renameable Dashboard, a wider CSV-upload permission, sign-up, and real Team Health / Working Style / Comparison pages.
+
+Spec: [PLAN.md](./PLAN.md) § 3 decisions 8–12, [API_SPEC.md](./API_SPEC.md) §§ 1, 2, 4, [FRONTEND_SPEC.md](./FRONTEND_SPEC.md) §§ 1, 2, [DATA_MODEL.md](./DATA_MODEL.md) §§ 5, 7.
+
+- [ ] Backend: `POST /api/auth/signup` — creates a `team_member` account (name, email, password, team_id), rejects a duplicate email, returns `{token, user}` like login so the frontend can auto-log-in.
+- [ ] Backend: widen `POST /api/surveys/{id}/upload`'s role gate from `super_user`-only to `team_member`+`super_user`; for a `team_member` caller, force every row's `team_id` to `scope.team_id`, ignoring the CSV's own team meta column.
+- [ ] Backend: `PATCH /api/charts/reorder` — body `{survey_id, page, chart_ids}` (the full ordered list), rewrites `position` for every matching row; 400 if the given id set doesn't match the caller's existing charts for that page.
+- [ ] Backend/data: one-time migration of existing `charts.csv` rows from `page="my-charts"` to `page="dashboard"`.
+- [ ] Frontend: rename My Charts → Dashboard — route, nav label, and stored `page` key all become `dashboard`; add drag-and-drop reorder (new dependency, e.g. `@dnd-kit/core`+`@dnd-kit/sortable`) calling the new reorder endpoint; keep the existing per-chart delete button working unchanged.
+- [ ] Frontend: `Signup.jsx` (name, email, password, team picker — reusing `DashboardContext`'s hardcoded team list), a login/signup toggle in the logged-out view (mirroring `Login.jsx`'s style), and `AuthContext.signup()`.
+- [ ] Frontend: open the CSV upload page to `team_member` — remove the client-side `super_user`-only redirect gate (the backend re-checks the role regardless).
+- [ ] Frontend: `TeamHealth.jsx` (`KpiCards`+`EvolutionTracker`, larger), `WorkingStyle.jsx` (`DiscProfile`, larger), `Comparison.jsx` (`DisparityCheck`, larger) — new routes `/team-health`, `/working-style`, `/comparison`, and real `NavLink`s in `LeftSidebar.jsx` replacing the three static `<li>`s.
+
+**Acceptance:** a new user can sign up, picks a team, and lands in the app already logged in; a `team_member` can upload a CSV and every resulting row carries their own `team_id` regardless of what the CSV's team column said; dragging a chart to a new position in Dashboard persists across a reload; deleting a chart still works; Team Health, Working Style, and Comparison are each reachable from the sidebar and render the expected widget(s) larger; a `stakeholder` calling the upload endpoint still gets 403.
+
+---
+
 ## End-to-end verification
 
 Run this whole sequence on a fresh clone before calling the build done:
