@@ -9,7 +9,9 @@ async function apiFetch(path, options = {}) {
   if (token) headers.Authorization = `Bearer ${token}`
   const res = await fetch(`${BASE_URL}${path}`, { ...options, headers })
   if (!res.ok) {
-    throw new Error(`API error ${res.status} on ${path}`)
+    let detail = null
+    try { detail = (await res.json()).detail } catch { /* body wasn't JSON */ }
+    throw new Error(detail || `API error ${res.status} on ${path}`)
   }
   return res.json()
 }
@@ -28,6 +30,14 @@ export function login(email, password) {
 
 export function getCurrentUser() {
   return apiFetch('/auth/me')
+}
+
+export function signup(name, email, password, teamId) {
+  return apiFetch('/auth/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password, team_id: teamId }),
+  })
 }
 
 export function getKpis(surveyId, teamId, round) {
@@ -109,6 +119,14 @@ export function saveChart(body) {
 
 export function deleteChart(chartId) {
   return apiFetch(`/charts/${chartId}`, { method: 'DELETE' })
+}
+
+export function reorderCharts(body) {
+  return apiFetch('/charts/reorder', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }
 
 export function customizeChart(prompt, surveyId, page) {

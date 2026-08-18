@@ -10,18 +10,16 @@ const ICONS = {
   'Team Health': '💓',
   'Working Style': '🎭',
   Comparison: '⚖️',
-  'My Charts': '📊',
+  Dashboard: '📊',
   Survey: '📝',
   Admin: '🛠️',
 }
 
-// Dashboard page nav. Overview/Team Health/Working Style/Comparison don't
-// have pages yet (later phases), so they stay static text. Survey, My
-// Charts, and Admin are real routes. Admin is role-gated to super_user --
-// presentation only, since the backend re-checks the role on every request
-// regardless of what's shown here. `collapsed` shrinks the nav to an icon
-// rail; labels stay in the DOM as `title` attributes so a hover still shows
-// the full name.
+// Dashboard page nav. Every item is a real route as of Phase 7. Admin is
+// role-gated to super_user and team_member -- presentation only, since the
+// backend re-checks the role on every request regardless of what's shown
+// here. `collapsed` shrinks the nav to an icon rail; labels stay in the DOM
+// as `title` attributes so a hover still shows the full name.
 export default function LeftSidebar({ collapsed, onToggle }) {
   const { user } = useAuth()
   const { surveyId } = useDashboard()
@@ -44,24 +42,15 @@ export default function LeftSidebar({ collapsed, onToggle }) {
       </button>
       <ul>
         <Item to="/" end label="Overview" />
-        <li title={collapsed ? 'Team Health' : undefined}>
-          <span aria-hidden="true">{ICONS['Team Health']}</span>
-          {!collapsed && <span className="left-sidebar-label">Team Health</span>}
-        </li>
-        <li title={collapsed ? 'Working Style' : undefined}>
-          <span aria-hidden="true">{ICONS['Working Style']}</span>
-          {!collapsed && <span className="left-sidebar-label">Working Style</span>}
-        </li>
-        <li title={collapsed ? 'Comparison' : undefined}>
-          <span aria-hidden="true">{ICONS.Comparison}</span>
-          {!collapsed && <span className="left-sidebar-label">Comparison</span>}
-        </li>
-        <Item to="/my-charts" label="My Charts" />
+        <Item to="/team-health" label="Team Health" />
+        <Item to="/working-style" label="Working Style" />
+        <Item to="/comparison" label="Comparison" />
+        <Item to="/dashboard" label="Dashboard" />
       </ul>
       <hr />
       <ul>
         <Item to={`/survey/${surveyId}`} label="Survey" />
-        {user.role === 'super_user' && <Item to="/admin" label="Admin" />}
+        {(user.role === 'super_user' || user.role === 'team_member') && <Item to="/admin" label="Admin" />}
       </ul>
     </nav>
   )

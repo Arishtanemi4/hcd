@@ -1,12 +1,20 @@
 """Looks up users.csv, verifies a login, and turns a bearer token back into
 a user. A class per the backend's OOP convention -- login() and
 get_user_from_token() are the only two operations this service needs."""
+from uuid import uuid4
+
 import pandas as pd
+from fastapi import HTTPException
 from itsdangerous import BadSignature, SignatureExpired
 
 from backend.config import TOKEN_MAX_AGE_SECONDS
-from backend.data_store import read_table
-from backend.services.auth.security import get_serializer, hash_password
+from backend.data_store import append_rows, read_table
+from backend.services.auth.security import get_serializer, hash_password, make_salt
+
+# The app's fixed team list -- signup can only assign one of these. Also
+# hardcoded in frontend/src/pages/Signup.jsx and DashboardContext.jsx; no
+# shared source of truth exists across the Python/JS boundary.
+VALID_TEAM_IDS = {"team-a", "team-b", "team-c", "team-d"}
 
 
 class AuthService:
@@ -23,6 +31,27 @@ class AuthService:
             return None
         token = get_serializer().dumps(row["user_id"])
         return token, self._public_user(row)
+
+    def signup(self, name, email, password, team_id):
+        """Creates a new team_member account -- signup can never produce a
+        stakeholder or super_user. Returns (token, user) on success, None if
+        the email is already taken (checked case-insensitively), mirroring
+        login()'s "None means a known, expected failure" convention."""
+        if team_id not in VALID_TEAM_IDS:
+            raise HTTPException(status_code=422, detail=f"Unknown team_id '{team_id}'")
+        users = read_table("users")
+        if not users.empty and users["email"].str.lower().eq(email.lower()).any():
+            return None
+        salt = make_salt()
+        row = {
+            "user_id": str(uuid4()), "name": name, "email": email,
+            "team_id": team_id, "role": "team_member",
+            "subject_id_s1": "", "subject_id_s2": "",
+            "salt": salt, "password_pbkdf2": hash_password(password, salt),
+        }
+        append_rows("users", [row])
+        token = get_serializer().dumps(row["user_id"])
+        return token, self._public_user(pd.Series(row))
 
     def get_user_from_token(self, token):
         """Decodes and verifies a bearer token, then re-reads the user's

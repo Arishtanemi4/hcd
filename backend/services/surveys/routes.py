@@ -50,7 +50,7 @@ def submit_response(survey_id: str, body: SubmitResponseRequest, scope: Scope = 
 async def upload_csv(survey_id: str, file: UploadFile, round: int = Form(...),
                       subject_column: str | None = Form(None),
                       scope: Scope = Depends(get_scope),
-                      _user: dict = Depends(require_role("super_user"))):
+                      _user: dict = Depends(require_role("team_member", "super_user"))):
     contents = await file.read()
     try:
         return _service.upload_csv(scope, survey_id, contents, file.filename, round, subject_column)

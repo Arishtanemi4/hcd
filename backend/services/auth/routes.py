@@ -14,6 +14,13 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class SignupRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+    team_id: str
+
+
 @router.post("/login")
 def login(body: LoginRequest):
     result = _service.login(body.email, body.password)
@@ -21,6 +28,15 @@ def login(body: LoginRequest):
         # Same message for an unknown email and a wrong password -- telling
         # them apart tells an attacker which emails are registered.
         raise HTTPException(status_code=401, detail="Invalid email or password")
+    token, user = result
+    return {"token": token, "user": user}
+
+
+@router.post("/signup", status_code=201)
+def signup(body: SignupRequest):
+    result = _service.signup(body.name, body.email, body.password, body.team_id)
+    if result is None:
+        raise HTTPException(status_code=409, detail="An account with that email already exists")
     token, user = result
     return {"token": token, "user": user}
 

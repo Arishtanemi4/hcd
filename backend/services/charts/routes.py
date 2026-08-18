@@ -27,6 +27,12 @@ class SaveChartRequest(BaseModel):
     source_prompt: str | None = None
 
 
+class ReorderChartsRequest(BaseModel):
+    survey_id: str
+    page: str
+    chart_ids: list[str]
+
+
 @router.post("/resolve")
 def resolve_chart(spec: ChartSpec, scope: Scope = Depends(get_scope)):
     try:
@@ -43,6 +49,15 @@ def list_charts(survey_id: str, page: str | None = None, scope: Scope = Depends(
 @router.post("")
 def save_chart(body: SaveChartRequest, scope: Scope = Depends(get_scope)):
     return _service.save_chart(scope, body.survey_id, body.page, body.title, body.spec, body.source_prompt)
+
+
+@router.patch("/reorder")
+def reorder_charts(body: ReorderChartsRequest, scope: Scope = Depends(get_scope)):
+    result = _service.reorder_charts(scope, body.survey_id, body.page, body.chart_ids)
+    if result == "mismatch":
+        raise HTTPException(status_code=400,
+            detail="chart_ids does not match your existing charts for this survey and page")
+    return {"reordered": True}
 
 
 @router.delete("/{chart_id}")

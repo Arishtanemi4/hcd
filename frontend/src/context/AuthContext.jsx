@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { login as apiLogin, getCurrentUser, TOKEN_KEY } from '../api/client'
+import { login as apiLogin, getCurrentUser, signup as apiSignup, TOKEN_KEY } from '../api/client'
 
 // Holds who is logged in and the token proving it. The role here is
 // presentation only -- every endpoint re-derives the role from the token
@@ -27,13 +27,19 @@ export function AuthProvider({ children }) {
     setUser(loggedInUser)
   }
 
+  async function signup(name, email, password, teamId) {
+    const { token, user: newUser } = await apiSignup(name, email, password, teamId)
+    localStorage.setItem(TOKEN_KEY, token)
+    setUser(newUser)
+  }
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY)
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
   )

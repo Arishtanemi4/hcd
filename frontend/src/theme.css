@@ -713,3 +713,37 @@ body {
   background: var(--color-plane);
   color: var(--color-ink-secondary);
 }
+
+/* Phase 7 -- larger standalone versions of the reused Overview widgets. */
+.team-health-page,
+.working-style-page,
+.comparison-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.team-health-page .chart-container,
+.working-style-page .chart-container,
+.comparison-page .chart-container {
+  height: 420px;
+}
+
+/* Signup/Login's secondary action -- reads as a link, not a second CTA. */
+.login-switch {
+  background: none;
+  border: none;
+  color: var(--color-ink-secondary);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+/* Dashboard's drag handle (Phase 7). */
+.my-chart-drag-handle {
+  cursor: grab;
+  color: var(--color-ink-muted);
+  font-size: 1.1rem;
+  text-align: right;
+}

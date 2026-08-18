@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 
-// The only public page. Plain email/password form; on success AuthContext
+// The public login page. Plain email/password form; on success AuthContext
 // stores the token and App.jsx swaps this out for the dashboard shell.
-export default function Login() {
+// onSwitchToSignup toggles App.jsx's logged-out view to Signup.
+export default function Login({ onSwitchToSignup }) {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,6 +52,9 @@ export default function Login() {
         {error && <p className="login-error">{error}</p>}
         <button type="submit" className="button" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
+        </button>
+        <button type="button" className="login-switch" onClick={onSwitchToSignup}>
+          Create an account
         </button>
       </form>
     </div>

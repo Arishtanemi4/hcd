@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { getSurveys, uploadSurveyCsv } from '../api/client'
 import PlaceholderCard from '../widgets/PlaceholderCard'
 
-// super_user-only CSV upload page. The result panel below the form is also
-// the only "preview" this pipeline has -- there's no separate pre-commit
-// step, so the errors table is what tells the admin whether the import went well.
+// CSV upload page -- team_member and super_user as of Phase 7 (was
+// super_user-only); the role gate lives in App.jsx/LeftSidebar.jsx, not
+// here. The result panel below the form is also the only "preview" this
+// pipeline has -- there's no separate pre-commit step, so the errors table
+// is what tells the uploader whether the import went well.
 export default function Admin() {
   const [surveys, setSurveys] = useState(null)
   const [error, setError] = useState(null)

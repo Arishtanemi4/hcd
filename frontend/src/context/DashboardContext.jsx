@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { deleteChart, getSurveySchema, listCharts } from '../api/client'
+import { deleteChart, getSurveySchema, listCharts, reorderCharts as apiReorderCharts } from '../api/client'
 
 // Global filter state every widget reads from -- survey, team, and round.
 // rounds is hardcoded to match the synthetic generator's fixed ROUNDS list;
@@ -47,10 +47,24 @@ export function DashboardProvider({ children }) {
     setCharts((prev) => prev.filter((c) => c.chart_id !== chartId))
   }
 
+  // Optimistic reorder: resort local state immediately so a drag feels
+  // instant, then confirm with the server; roll back on failure.
+  async function reorderCharts(chartIds) {
+    const order = new Map(chartIds.map((id, i) => [id, i]))
+    const previous = charts
+    setCharts((prev) => [...prev].sort((a, b) => order.get(a.chart_id) - order.get(b.chart_id)))
+    try {
+      await apiReorderCharts({ survey_id: surveyId, page, chart_ids: chartIds })
+    } catch (err) {
+      setCharts(previous)
+      throw err
+    }
+  }
+
   return (
     <DashboardContext.Provider value={{
       surveyId, setSurveyId, teamId, setTeamId, round, setRound, teams: TEAMS, rounds: ROUNDS,
-      page, setPage, charts, addChart, removeChart, schema, scaleAssumed,
+      page, setPage, charts, addChart, removeChart, reorderCharts, schema, scaleAssumed,
     }}>
       {children}
     </DashboardContext.Provider>

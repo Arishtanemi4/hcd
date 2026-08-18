@@ -253,6 +253,27 @@ class ChartsService:
         append_rows("charts", [row])
         return self._row_to_chart(pd.Series(row))
 
+    def reorder_charts(self, scope: Scope, survey_id: str, page: str, chart_ids: list[str]):
+        """Rewrites `position` for every chart on one page in one bulk write,
+        after a drag-and-drop. The given id list must be exactly the set of
+        ids the caller already owns on this survey+page -- a stale client or
+        someone else's chart id is rejected rather than silently partially
+        applied."""
+        df = read_table("charts")
+        if df.empty:
+            existing_ids = set()
+        else:
+            mask = (df["survey_id"] == survey_id) & (df["page"] == page)
+            if scope.role != "super_user":
+                mask &= df["owner_user_id"] == scope.user_id
+            existing_ids = set(df.loc[mask, "chart_id"])
+        if set(chart_ids) != existing_ids:
+            return "mismatch"
+        for position, chart_id in enumerate(chart_ids):
+            df.loc[df["chart_id"] == chart_id, "position"] = position
+        write_table("charts", df)
+        return "ok"
+
     def delete_chart(self, scope: Scope, chart_id: str):
         # Returns a short status string; routes.py turns it into the right HTTP code.
         df = read_table("charts")

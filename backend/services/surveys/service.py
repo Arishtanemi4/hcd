@@ -190,10 +190,19 @@ class SurveysService:
         rows_out = []
         submitted_at = datetime.now().isoformat()
 
+        # Phase 7: a team_member's own team always wins over whatever the
+        # CSV's team meta column says -- only super_user's upload trusts the
+        # file. This is what stops a non-admin from writing data under
+        # another team's name.
+        forced_team_id = scope.team_id if scope.role == "team_member" else None
+
         for idx, row in df.iterrows():
             row_num = idx + 2  # header is row 1, so the first data row is row 2 -- matches what a human sees open in a spreadsheet
 
-            team_id = str(row[team_header]) if team_header and pd.notna(row[team_header]) else ""
+            if forced_team_id is not None:
+                team_id = forced_team_id
+            else:
+                team_id = str(row[team_header]) if team_header and pd.notna(row[team_header]) else ""
 
             # 4. Resolve identity, pseudonymize in memory. Raw identity
             # values never survive past this step -- never logged, never
