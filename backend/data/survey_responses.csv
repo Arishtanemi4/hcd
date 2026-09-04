@@ -5471,3 +5471,11 @@ cefb1049-cbd3-41f5-89de-65adefe2d66e,s2,team-d-m02,team-d-m01,peer,team-d,3,2026
 75c2fe38-eba8-4cb5-9080-4397689f7d4d,s2,team-d-m02,team-d-m01,peer,team-d,3,2026-04-01T14:00:00,s2.ai_career_importance,9.0,
 8fa6c3f6-6811-40e6-854f-7310d349eecc,s2,team-d-m02,team-d-m01,peer,team-d,3,2026-04-01T14:00:00,s2.personal_style,,Structured planner
 2148e56e-5843-4a6f-9766-8501cb80217f,s2,team-d-m02,team-d-m01,peer,team-d,3,2026-04-01T14:00:00,s2.preferred_working_culture,,Fast-paced and flexible
+54c8eded-7733-4f22-9926-3e199864ce2c,s1,c4547c084613,c4547c084613,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.cognitive_load,4.0,
+5e05478e-632c-4757-bb53-1fde4aa01844,s1,4608c9c01ff5,4608c9c01ff5,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.domain_knowledge,2.0,
+1e0e5a26-8954-46af-876e-dd9e26d285ac,s1,77bc8c576ec6,77bc8c576ec6,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.domain_knowledge,2.0,
+f91eddb5-cd2b-4d5b-8fcb-10cff0440649,s1,2c7e6eb049f8,2c7e6eb049f8,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.domain_knowledge,3.0,
+8f397b54-fa7f-45bd-a87d-d838b253cd16,s1,c38d05de268b,c38d05de268b,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.domain_knowledge,5.0,
+bc867277-069e-4efa-bddc-07657e5fa7b2,s1,c38d05de268b,c38d05de268b,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.cognitive_load,4.0,
+c1651417-26b4-4f44-81b2-66bed696ca35,s1,f7858aca6428,f7858aca6428,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.cognitive_load,5.0,
+85ba5c83-2c52-4fae-b026-4232ba7d0514,s1,8a5fb3e53424,8a5fb3e53424,self,81c235d5-ee5c-426e-afce-602be7db034b,1,2026-08-20T19:44:05.545205,s1.cognitive_load,5.0,

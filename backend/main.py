@@ -13,6 +13,7 @@ from backend.services.auth.routes import router as auth_router
 from backend.services.charts.routes import router as charts_router
 from backend.services.metrics.routes import router as metrics_router
 from backend.services.surveys.routes import router as surveys_router
+from backend.services.teams.routes import router as teams_router
 
 app = FastAPI(title="Human Centric Data (HCD)")
 
@@ -30,6 +31,7 @@ app.include_router(auth_router)
 app.include_router(charts_router)
 app.include_router(metrics_router)
 app.include_router(surveys_router)
+app.include_router(teams_router)
 
 
 @app.get("/api/health")

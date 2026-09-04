@@ -12,7 +12,7 @@ The source document, `docs/surveys/SURVEY_EXAMPLE.md`, lists question labels and
 
 | # | Assumption | Impact if wrong | Blocking? |
 |---|---|---|---|
-| 1 | **No answer scale is documented for either survey.** Survey 1 is modeled as 1–5 Likert, survey 2 as 1–10. Both are flagged `"assumed": true` in the schema. | Every displayed number is on the wrong scale. Recoverable: change one `scale` block in `survey_schema.json` and re-run normalization; raw values are stored unmodified. | No — upload validation will surface the truth by rejecting out-of-range values. |
+| 1 | **No answer scale is documented for either survey.** Survey 2 is modeled as 1–10, still `"assumed": true`. **Survey 1 was corrected 2026-08-20**, from a guessed 1–5 Likert to a 0–10 scale (`"kind": "scale0to10"`), after the first real (non-synthetic) Survey 1 upload surfaced the guess was wrong — see STATUS.md's decisions log. Still flagged `"assumed": true`: 0–10 is what one 10-respondent file's value range shows, not a confirmed instrument spec. | Every displayed number is on the wrong scale. Recoverable: change one `scale` block in `survey_schema.json` and re-run normalization; raw values are stored unmodified. | No — upload validation will surface the truth by rejecting out-of-range values, which is exactly how survey 1's correction was found. |
 | 2 | **`s2.personal_style` and `s2.preferred_working_culture` have no documented option list.** They are modeled as categorical with placeholder options. | The survey form offers wrong choices and the working-style widget shows meaningless categories. | **Yes — confirm with the project owner before Phase 1.** |
 | 3 | **The DISC pairing of survey 1 Q8–Q15 is inferred from question wording**, not stated in the source. | The DISC profile measures something other than what it claims. | No, but the caveat text on the widget is mandatory (see [FRONTEND_SPEC.md](./FRONTEND_SPEC.md)). |
 | 4 | **Survey 1's `Id` column may be a person identifier or a form auto-increment.** If it is a submission id, per-person evolution is impossible for historical uploads. | Evolution for uploaded survey-1 data becomes group-level only. | No — the upload UI asks which column, if any, identifies the person. In-app submissions always have a stable subject. |
@@ -110,7 +110,7 @@ Instead:
 
 ## 2. Survey 1 — `s1`
 
-Self-report. Every row has `rater_id == subject_id` and `rating_type == "self"`. Scale: likert5 (assumed).
+Self-report. Every row has `rater_id == subject_id` and `rating_type == "self"`. Scale: 0–10 (`scale0to10`, assumed — corrected 2026-08-20 from an earlier 1–5 guess, see § 0 assumption 1).
 
 ### Section: Team Health
 
@@ -279,6 +279,10 @@ Returns `{rows_added, rows_rejected, errors: [{row, column, reason}]}`. Errors n
 
 **Team scoping, Phase 7:** the diagram's column-mapping step resolves a `team_id` from the CSV's own team meta column (`group number`/`Team`) only when the caller is `super_user`. For a `team_member` caller — newly allowed to upload as of Phase 7 — that resolved value is discarded and every row's `team_id` is overwritten with the caller's own `scope.team_id` instead. This is enforced in the service, after column mapping and before the melt-to-long step, so a `team_member` cannot use the upload path to write data under a different team's name.
 
+**Team required, Phase 8:** since signup no longer guarantees a `team_member` has a `team_id` (decision 14), a new `require_team()` dependency 403s a team-less `team_member` before this pipeline ever runs, on both `/upload` and `/responses`. Without this gate, `forced_team_id`/`team_id` above would silently write rows with `team_id=""` — a value that round-trips to `NaN` and, per every scope filter in this app being equality-based, could never be found or displayed again. A team-less caller must join or create a team (`GET`/`POST /api/teams`, `PATCH /api/auth/me/team` — see § 7's `teams.csv`) before either intake route accepts anything from them.
+
+**Standalone processing (Phase 8, confirming an existing property, not a new one):** once a `team_member` has a team, uploading a CSV under it gives that team full, non-suppressed KPIs/DISC/evolution/disparity/AI-insights the moment the CSV contains `MIN_N` (4) or more respondents' worth of rows — regardless of how many `users.csv` accounts reference that `team_id`. Every aggregate in this system already gates on the distinct-respondent count *in `survey_responses.csv`*, never on `users.csv` row count (see § 6 rule 5), so a lone uploader whose teammates haven't signed up yet already gets the full pipeline's output today. The one thing that had to be fixed for this to hold once teams are user-created is the label-resolution bug noted under `teams.csv` above — without it, that team's data would compute correctly but display under a garbled name.
+
 ---
 
 ## 6. Anonymity rules
@@ -299,9 +303,9 @@ def pseudonymize(identity: str, survey_id: str) -> str:
 
 Stable per person per survey — so evolution works. Not reversible by any client, and not reversible at all without `HCD_SECRET`.
 
-### 2. `users.csv` is never joined to responses
+### 2. `users.csv` is never joined to *responses*
 
-There is exactly one exception: `GET /api/metrics/me`, which pseudonymizes the **caller's own** user id server-side and looks up only that subject. No other code path joins the two tables.
+Two exceptions, neither of which joins `users.csv` to `survey_responses.csv`: `GET /api/metrics/me`, which pseudonymizes the **caller's own** user id server-side and looks up only that subject; and `GET /api/surveys/{id}/teammates`, a same-team roster listing used by the peer-rated form's "who are you rating" picker — it reads `users.csv` for names, never joins it against response rows. No code path joins the two *tables* (identity and response data) together.
 
 ### 3. No endpoint returns per-respondent rows — including to `super_user`
 
@@ -335,6 +339,10 @@ Survey 2 ratings of a subject are shown only when aggregated over **three or mor
 
 In the upload pipeline, `Rater`, `Person`, and `Id` are hashed and the originals discarded **in memory**, before the long-format rows are written. The only place a real name exists is the verbatim file in `data/raw/`, which is never served over the API.
 
+### Phase 8 fix: the scope filter must not skip on an empty `team_id`
+
+`MetricsService.kpis()`/`disc()`/`evolution()` each compute `effective_team_id = team_id if scope.can_see_all_teams else scope.team_id`, then `if effective_team_id: df = df[df["team_id"] == effective_team_id]`. Before Phase 8 this was safe — a `team_member`'s `scope.team_id` was never empty, since signup always assigned one. Once signup can leave `team_id == ""` (decision 14), `if effective_team_id:` is falsy for that caller and the filter is **skipped entirely** — a team-less `team_member` would see every team's aggregated data, not their own empty set. This directly contradicts rule 5 above (the k-anonymity guard's job is to hide small groups, not to be bypassable by having none). The fix: branch on `scope.can_see_all_teams` first — only that branch may skip the filter on a falsy value (the legitimate "no `team_id` query param" case for `stakeholder`/`super_user`); the `team_member` branch filters unconditionally to `scope.team_id`, even when `""`, which correctly matches zero rows.
+
 ---
 
 ## 7. Other data files
@@ -349,9 +357,28 @@ In the upload pipeline, `Rater`, `Person`, and `Id` are hashed and the originals
 | `salt` | Per-user, random, hex |
 | `password_pbkdf2` | `pbkdf2_hmac("sha256", password, salt, 100_000)`, hex |
 | `role` | `super_user` \| `stakeholder` \| `team_member` |
-| `team_id` | The team whose data they may see |
+| `team_id` | The team whose data they may see. Blank (→ `NaN` on read, normalized to `""` by `_public_user()`) for `stakeholder`/`super_user`, and — as of Phase 8 — also blank for a `team_member` who hasn't joined or created a team yet. |
 
-**Self-signup rows (Phase 7):** `POST /api/auth/signup` inserts a row here the same shape as any other — `role` is always `team_member`, `team_id` is whatever the signup form's team picker sent. No new columns are needed for signup; it reuses this exact schema.
+**Self-signup rows (Phase 7):** `POST /api/auth/signup` inserts a row here the same shape as any other — `role` is always `team_member`. No new columns are needed for signup; it reuses this exact schema.
+
+**Phase 8:** `team_id` on the signup request becomes optional. When given, it must exist in `teams.csv` (422 otherwise); when omitted, the row is written with `""`, going through `_public_user()`'s existing NaN→`""` normalization exactly like an admin-role row already does — no new normalization code. `PATCH /api/auth/me/team` (§ below and [API_SPEC.md](./API_SPEC.md) § 1) is the only other writer of this column, letting a `team_member` join, switch, or first-set their team after signup.
+
+### `teams.csv` (Phase 8)
+
+| Column | Notes |
+|---|---|
+| `team_id` | uuid4 for a newly created team. The four pre-existing teams keep their literal `team-a`..`team-d` ids via a one-time migration (see below), so no existing `users.csv`/`survey_responses.csv` row needs rewriting. |
+| `name` | Display name. Required, non-empty, case-insensitive-unique — same 409-on-duplicate convention `AuthService.signup()` already uses for email. |
+| `created_by` | `user_id` of the creator. Blank for the four migrated legacy teams — nobody "created" them. |
+| `created_at` | ISO datetime. |
+
+Read/written through the existing `data_store.py` `read_table("teams")`/`write_table("teams", df)`/`append_rows("teams", [row])` — the same three functions every other flat file uses, no new abstraction (see § "One thing that is deliberately not a class" in [PLAN.md](./PLAN.md) § 4.3).
+
+**`GET /api/teams`** lists every team (any role); **`POST /api/teams`** creates one (any role — creating a row here alone grants no data visibility, since every aggregate still gates on `MIN_N` over `survey_responses.csv`, never on `teams.csv`/`users.csv` membership). Neither endpoint touches `users.csv`; `PATCH /api/auth/me/team` is the separate call that assigns a caller's own `team_id`. Two calls rather than one atomic "create and join," because `POST /api/teams` only ever writes `teams.csv` and only `AuthService` has ever written `users.csv` — see [API_SPEC.md](./API_SPEC.md) for both endpoints' shapes.
+
+**Team display names are always resolved via `teams.csv`, never parsed from the id.** Before Phase 8, `MetricsService._team_label()` and `ChartsService._anonymize_team_labels()` derived a label by string-splitting the id (`"team-a"` → `"Team A"`), which only ever worked because every id happened to be `team-<single letter>`. A dynamically created team's id is a uuid4 like every other id column in this app, so both functions now look the name up in `teams.csv` instead — this was a real, latent bug exposed the moment team ids stop being predictable strings.
+
+**Migration:** `backend/tools/migrate_seed_teams.py` (Phase 8, mirrors `migrate_charts_page.py`'s shape) seeds `teams.csv` with `team-a`..`team-d` → `"Team A"`.."Team D"` if not already present, idempotent, run once before/alongside Phase 8 ships — every existing widget's team labels would otherwise render blank the moment the label-resolution functions above start depending on this file. `generate_synthetic_data.py` also gains a `make_teams()` writing the same four rows, so a from-scratch regenerate stays self-consistent too.
 
 ### `charts.csv`
 
@@ -369,7 +396,7 @@ In the upload pipeline, `Rater`, `Person`, and `Id` are hashed and the originals
 
 `spec_json` contains commas and quotes. Write it with pandas' default quoting (`QUOTE_MINIMAL` with `"` as quotechar) and read it back with `pd.read_csv` defaults — do not hand-roll CSV serialization for this column.
 
-**`position` becomes mutable in Phase 7.** Through Phase 6 it was append-only — assigned once at `save_chart()` time and never touched again. `PATCH /api/charts/reorder` (see [API_SPEC.md](./API_SPEC.md) § 4) now rewrites it in bulk after a drag-and-drop, for every chart on a page at once.
+**`position` becomes mutable in Phase 7.** Through Phase 6 it was append-only — assigned once at `save_chart()` time and never touched again. `PATCH /api/charts/reorder` (see [API_SPEC.md](./API_SPEC.md) § 5) now rewrites it in bulk after a drag-and-drop, for every chart on a page at once.
 
 **`page` value migration (Phase 7):** "My Charts" was renamed "Dashboard", and the stored `page` value renames with it — existing rows with `page="my-charts"` must be updated to `page="dashboard"` in one pass before or alongside the frontend rename ships. Skipping this orphans every chart already saved to that page: they'd stop appearing under the new nav label with no error, since `GET /api/charts?page=dashboard` would simply return nothing for them.
 
@@ -389,7 +416,7 @@ Add a dashboards table when — and only when — the project owner asks for use
 
 ### Normalization
 
-Raw values are stored unmodified. Normalization happens in the metrics layer, so a 1–5 item and a 1–10 item can share an axis:
+Raw values are stored unmodified. Normalization happens in the metrics layer, so a 0–10 item and a 1–10 item can share an axis:
 
 ```python
 def normalize(raw, scale):
@@ -399,7 +426,7 @@ def normalize(raw, scale):
     return (raw - scale["min"]) / (scale["max"] - scale["min"]) * 100
 ```
 
-For likert5: 1 → 0, 3 → 50, 5 → 100. For rating10: 1 → 0, 10 → 100.
+For scale0to10 (survey 1): 0 → 0, 5 → 50, 10 → 100. For rating10 (survey 2): 1 → 0, 10 → 100.
 
 **Never invert inside this function.** See § 1.
 

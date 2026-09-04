@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Survey from './pages/Survey'
 import Admin from './pages/Admin'
+import Profile from './pages/Profile'
 import Dashboard from './pages/Dashboard'
 import TeamHealth from './pages/TeamHealth'
 import WorkingStyle from './pages/WorkingStyle'
@@ -72,6 +73,10 @@ function AuthGate() {
             element={<MainLayout health={health} healthError={healthError} page="dashboard"><Dashboard /></MainLayout>}
           />
           <Route path="/my-charts" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="/profile"
+            element={<MainLayout health={health} healthError={healthError}><Profile /></MainLayout>}
+          />
           <Route
             path="/admin"
             element={

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { getSurveys, uploadSurveyCsv } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 import PlaceholderCard from '../widgets/PlaceholderCard'
+import NoticeCard from '../components/charts/NoticeCard'
 
 // CSV upload page -- team_member and super_user as of Phase 7 (was
 // super_user-only); the role gate lives in App.jsx/LeftSidebar.jsx, not
@@ -8,6 +11,7 @@ import PlaceholderCard from '../widgets/PlaceholderCard'
 // pipeline has -- there's no separate pre-commit step, so the errors table
 // is what tells the uploader whether the import went well.
 export default function Admin() {
+  const { user } = useAuth()
   const [surveys, setSurveys] = useState(null)
   const [error, setError] = useState(null)
   const [surveyId, setSurveyId] = useState('')
@@ -26,6 +30,17 @@ export default function Admin() {
       })
       .catch((err) => setError(err.message))
   }, [])
+
+  // Presentation only -- require_team() 403s this server-side regardless.
+  // This notice exists to explain the block, not to be the block itself.
+  if (user.role === 'team_member' && !user.team_id) {
+    return (
+      <div className="admin-page">
+        <NoticeCard title="Admin" message="You need a team before you can upload data." icon="lock" />
+        <Link to="/profile" className="button">Go to Profile</Link>
+      </div>
+    )
+  }
 
   if (error) return <PlaceholderCard title="Admin" message="Could not load surveys" />
   if (!surveys) return <PlaceholderCard title="Admin" message="Loading…" />

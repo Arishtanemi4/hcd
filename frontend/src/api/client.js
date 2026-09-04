@@ -32,11 +32,33 @@ export function getCurrentUser() {
   return apiFetch('/auth/me')
 }
 
-export function signup(name, email, password, teamId) {
+export function signup(name, email, password) {
+  // team_id is omitted entirely as of Phase 8 -- a new account starts
+  // team-less and joins or creates a team afterward from /profile.
   return apiFetch('/auth/signup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password, team_id: teamId }),
+    body: JSON.stringify({ name, email, password }),
+  })
+}
+
+export function getTeams() {
+  return apiFetch('/teams')
+}
+
+export function createTeam(name) {
+  return apiFetch('/teams', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function updateMyTeam(teamId) {
+  return apiFetch('/auth/me/team', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ team_id: teamId }),
   })
 }
 

@@ -7,10 +7,10 @@
       "source": "docs/surveys/SURVEY_EXAMPLE.md — Sample Questions 1",
       "rating_model": "self",
       "scale": {
-        "kind": "likert5",
-        "min": 1,
-        "max": 5,
-        "labels": ["Very low", "Low", "Moderate", "High", "Very high"],
+        "kind": "scale0to10",
+        "min": 0,
+        "max": 10,
+        "labels": [],
         "assumed": true
       },
       "items": [

@@ -8,13 +8,8 @@ from fastapi import HTTPException
 from itsdangerous import BadSignature, SignatureExpired
 
 from backend.config import TOKEN_MAX_AGE_SECONDS
-from backend.data_store import append_rows, read_table
+from backend.data_store import append_rows, read_table, write_table
 from backend.services.auth.security import get_serializer, hash_password, make_salt
-
-# The app's fixed team list -- signup can only assign one of these. Also
-# hardcoded in frontend/src/pages/Signup.jsx and DashboardContext.jsx; no
-# shared source of truth exists across the Python/JS boundary.
-VALID_TEAM_IDS = {"team-a", "team-b", "team-c", "team-d"}
 
 
 class AuthService:
@@ -34,11 +29,19 @@ class AuthService:
 
     def signup(self, name, email, password, team_id):
         """Creates a new team_member account -- signup can never produce a
-        stakeholder or super_user. Returns (token, user) on success, None if
-        the email is already taken (checked case-insensitively), mirroring
-        login()'s "None means a known, expected failure" convention."""
-        if team_id not in VALID_TEAM_IDS:
-            raise HTTPException(status_code=422, detail=f"Unknown team_id '{team_id}'")
+        stakeholder or super_user. team_id is optional as of Phase 8: given,
+        it must exist in teams.csv; omitted, the row is written with "",
+        the same blank a stakeholder/super_user row already carries, and the
+        new account joins a team later via update_team(). Returns (token,
+        user) on success, None if the email is already taken (checked
+        case-insensitively), mirroring login()'s "None means a known,
+        expected failure" convention."""
+        if team_id:
+            teams = read_table("teams")
+            if teams.empty or not teams["team_id"].eq(team_id).any():
+                raise HTTPException(status_code=422, detail=f"Unknown team_id '{team_id}'")
+        else:
+            team_id = ""
         users = read_table("users")
         if not users.empty and users["email"].str.lower().eq(email.lower()).any():
             return None
@@ -52,6 +55,22 @@ class AuthService:
         append_rows("users", [row])
         token = get_serializer().dumps(row["user_id"])
         return token, self._public_user(pd.Series(row))
+
+    def update_team(self, user_id, team_id):
+        """Joins, switches, or first-sets the caller's own team. Validates
+        team_id exists in teams.csv (404 otherwise), then overwrites that
+        one cell -- the same call handles a team-less user's first join and
+        a later switch, since it just overwrites either way."""
+        teams = read_table("teams")
+        if teams.empty or not teams["team_id"].eq(team_id).any():
+            raise HTTPException(status_code=404, detail="Team not found")
+        users = read_table("users")
+        match = users.index[users["user_id"] == user_id]
+        if len(match) == 0:
+            raise HTTPException(status_code=404, detail="Unknown user")
+        users.loc[match, "team_id"] = team_id
+        write_table("users", users)
+        return self._public_user(users.loc[match[0]])
 
     def get_user_from_token(self, token):
         """Decodes and verifies a bearer token, then re-reads the user's
@@ -73,5 +92,5 @@ class AuthService:
         # to "" here rather than at every caller.
         team_id = row["team_id"]
         team_id = "" if pd.isna(team_id) else team_id
-        return {"user_id": row["user_id"], "name": row["name"],
+        return {"user_id": row["user_id"], "name": row["name"], "email": row["email"],
                 "role": row["role"], "team_id": team_id}

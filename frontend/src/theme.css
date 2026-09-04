@@ -96,6 +96,15 @@ body {
   color: var(--color-ink-secondary);
 }
 
+.top-nav-profile {
+  color: var(--color-ink-secondary);
+  text-decoration: none;
+}
+
+.top-nav-profile:hover {
+  color: var(--color-ink-primary);
+}
+
 .top-nav-logout {
   cursor: pointer;
 }
@@ -459,6 +468,8 @@ body {
   color: var(--color-surface);
   cursor: pointer;
   font-size: 0.95rem;
+  text-decoration: none;
+  text-align: center;
 }
 
 .button:disabled {

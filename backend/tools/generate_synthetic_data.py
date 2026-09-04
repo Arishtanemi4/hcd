@@ -6,6 +6,7 @@ import json
 import random
 import secrets
 import uuid
+from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,16 @@ def clip_round(value, lo, hi):
     """Rounds a continuous trait value to the nearest whole answer and keeps
     it inside the survey's scale range."""
     return int(np.clip(round(value), lo, hi))
+
+
+def make_teams():
+    """Builds teams.csv rows for the four legacy teams -- mirrors
+    migrate_seed_teams.py's one-time migration, so a from-scratch
+    regenerate produces a self-consistent teams.csv without depending on
+    that separate script having been run first."""
+    now = datetime.now(timezone.utc).isoformat()
+    return [{"team_id": team_id, "name": "Team " + team_id.split("-")[-1].upper(),
+             "created_by": "", "created_at": now} for team_id in TEAMS]
 
 
 def make_team_member_ids():
@@ -240,14 +251,16 @@ def main():
     random.seed(SEED)
     np.random.seed(SEED)
 
+    teams = make_teams()
     team_members = make_team_member_ids()
     users = make_users(team_members)
     traits = make_subject_traits(team_members)
     rows = make_s1_rows(team_members, traits) + make_s2_rows(team_members, traits)
 
+    write_table("teams", pd.DataFrame(teams))
     write_table("users", pd.DataFrame(users))
     write_table("survey_responses", pd.DataFrame(rows))
-    print(f"Wrote {len(users)} users and {len(rows)} response rows.")
+    print(f"Wrote {len(teams)} teams, {len(users)} users, and {len(rows)} response rows.")
     print(f"Demo login password for every account: {DEMO_PASSWORD}")
 
 

@@ -33,6 +33,16 @@ def require_role(*roles):
     return dependency
 
 
+def require_team(user: dict = Depends(get_current_user)):
+    """403s a team_member with no team yet. Role-gated deliberately --
+    stakeholder/super_user also carry a blank team_id by existing
+    convention (they're not tied to a team at all) and must not be blocked
+    by this check; only a team_member is ever required to have one."""
+    if user["role"] == "team_member" and not user["team_id"]:
+        raise HTTPException(status_code=403, detail="You need a team before you can do this")
+    return user
+
+
 def get_scope(user: dict = Depends(get_current_user)) -> Scope:
     # stakeholder and super_user see and name every team; team_member is
     # boxed into their own.

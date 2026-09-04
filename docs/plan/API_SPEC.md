@@ -82,22 +82,34 @@ Public. Creates a new `team_member` account — signup can never produce a `stak
 
 **Request**
 ```json
-{ "name": "Priya", "email": "priya@example.com", "password": "...", "team_id": "team-b" }
+{ "name": "Priya", "email": "priya@example.com", "password": "..." }
 ```
 
 **Response 201**
 ```json
 {
   "token": "eyJ1c2VyX2lkIjoi...",
-  "user": { "user_id": "u-21", "name": "Priya", "role": "team_member", "team_id": "team-b" }
+  "user": { "user_id": "u-21", "name": "Priya", "role": "team_member", "team_id": "" }
 }
 ```
 
-Same token shape as login, so the frontend can log the new user straight in — no separate login step. `team_id` must be one of the app's fixed teams (`team-a`..`team-d`, the same list `DashboardContext` already hardcodes).
+Same token shape as login, so the frontend can log the new user straight in — no separate login step.
+
+**Phase 8: `team_id` is optional.** Earlier phases required it, validated against a hardcoded 4-team list. As of Phase 8, teams are a real, user-creatable entity (`teams.csv` — see § "Teams" below and [DATA_MODEL.md](./DATA_MODEL.md)); the signup request may omit `team_id` entirely, and the new account is created with `team_id: ""` (a `team_member` with no team yet). If `team_id` is given, it must exist in `teams.csv` — **Response 422** `{"error": "Unknown team"}` otherwise. A team-less `team_member` joins or creates a team afterward via `PATCH /api/auth/me/team` / `POST /api/teams` (see below), reachable from the frontend's `/profile` page. They are blocked (403) from uploading a CSV or submitting the survey form until they do — see `require_team()` under § 2.
 
 **Response 409** — `{"error": "An account with that email already exists"}`. Email uniqueness is checked case-insensitively against `users.csv`.
 
 Uses the same `make_salt()`/`hash_password()` helpers as login — a signup row goes through the identical pbkdf2 scheme, never a bare-hash shortcut.
+
+### `PATCH /api/auth/me/team` (Phase 8)
+
+**`team_member` only** — 403 for `stakeholder`/`super_user`, the same restriction decision 9 already places on who signup can assign a team to.
+
+**Request** — `{ "team_id": "..." }`, must exist in `teams.csv` (**Response 404** — `{"error": "Team not found"}` otherwise).
+
+**Response 200** — the caller's updated `user` object, same shape as login/`/me`, so `AuthContext` can update in place with no re-login required.
+
+Updates only the caller's own `users.csv` row. Usable both for a team-less `team_member`'s first join and for switching teams later — the endpoint just overwrites the cell either way, so no separate "switch team" endpoint is needed.
 
 ---
 
@@ -153,6 +165,8 @@ Any role. Submits one completed survey.
 
 `subject_ref` is `null` for self-report surveys. For a peer-rated survey (`s2`) it identifies who is being rated; the server pseudonymizes it.
 
+**Phase 8: gated behind `require_team()`.** A `team_member` with no `team_id` gets **403** here — see the upload endpoint below for why this has to be a hard server-side precondition, not just a hidden form.
+
 The server derives everything else and never trusts the client for it:
 
 | Field | Source |
@@ -181,6 +195,8 @@ Runs the pipeline in [DATA_MODEL.md](./DATA_MODEL.md) § 5: save verbatim → ma
 
 **Team scoping for `team_member` callers (Phase 7):** the CSV's own team meta column (`group number` for `s1`, `Team` for `s2`) is trusted only when the caller is `super_user`. For a `team_member` caller, every uploaded row's `team_id` is forced to the caller's own `scope.team_id`, and the CSV's team column is ignored — a non-admin can only ever contribute their own team's data, regardless of what the file claims.
 
+**Team required (Phase 8):** gated behind a new `require_team()` dependency — a `team_member` whose `team_id` is `""` gets **403** before the pipeline runs at all, rather than having every row silently forced to `team_id=""` (a value no scope filter could ever surface again, since every filter in this app is an equality match). The caller must join or create a team first (`GET`/`POST /api/teams`, `PATCH /api/auth/me/team`). `stakeholder`/`super_user` are unaffected — the gate only applies to `team_member`, matching this route's existing role gate.
+
 **Response 200**
 ```json
 {
@@ -197,7 +213,39 @@ Errors must name the row and the column. An import that fails with "invalid valu
 
 ---
 
-## 3. Metrics — `/api/metrics`
+## 3. Teams — `/api/teams` (Phase 8)
+
+Teams are a real, user-creatable entity (`teams.csv` — see [DATA_MODEL.md](./DATA_MODEL.md)), not the hardcoded 4-value list earlier phases used.
+
+### `GET /api/teams`
+
+Any authenticated role.
+
+**Response 200**
+```json
+[
+  { "team_id": "team-a", "name": "Team A", "created_at": "2026-08-13T00:00:00", "member_count": 6 },
+  { "team_id": "9c1e...", "name": "Solo Team", "created_at": "2026-08-19T10:02:00", "member_count": 1 }
+]
+```
+
+Sorted by `name`. `member_count` is a plain `users.csv` count per `team_id` — this is a roster count, not a survey-response query, so it does not touch `survey_responses.csv` and is not subject to the k-anonymity guard (compare `GET /api/surveys/{id}/teammates`, which reads `users.csv` the same way for the same reason).
+
+### `POST /api/teams`
+
+Any authenticated role — creating a team row alone grants no data visibility; every aggregate still gates on `MIN_N` over `survey_responses.csv`, never on `teams.csv`/`users.csv` membership.
+
+**Request** — `{ "name": "Solo Team" }`
+
+**Response 201** — `{ "team_id": "9c1e...", "name": "Solo Team", "created_at": "2026-08-19T10:02:00" }`
+
+**Response 409** — `{"error": "A team with that name already exists"}`. Checked case-insensitively, the same convention `POST /api/auth/signup` already uses for email.
+
+This endpoint only ever writes `teams.csv`. To create a team and immediately join it, the frontend calls this, then `PATCH /api/auth/me/team` (§ 1) with the returned `team_id` — two calls, not one atomic operation, because no service other than `AuthService` has ever written `users.csv`; see [DATA_MODEL.md](./DATA_MODEL.md)'s `teams.csv` section for the reasoning.
+
+---
+
+## 4. Metrics — `/api/metrics`
 
 Every endpoint here takes `survey_id`, applies the scope mask, then applies the k-anonymity guard **last** — whether an aggregate is safe depends on how many rows survived filtering.
 
@@ -327,7 +375,7 @@ Teams with `n < MIN_N` are omitted entirely and counted in a `suppressed_teams` 
 
 ---
 
-## 4. Charts — `/api/charts`
+## 5. Charts — `/api/charts`
 
 ### `POST /api/charts/resolve`
 
@@ -404,7 +452,7 @@ Rewrites `position` for every chart on a page after a drag-and-drop reorder (Pha
 
 ---
 
-## 5. AI — `/api/ai`
+## 6. AI — `/api/ai`
 
 Full detail in [AI_SPEC.md](./AI_SPEC.md). Endpoint shapes only here.
 
@@ -457,7 +505,7 @@ Forces regeneration for the given scope and updates the cache.
 
 ---
 
-## 6. Health — `/api/health`
+## 7. Health — `/api/health`
 
 Public. `{"status": "ok", "ai_configured": true, "surveys": ["s1", "s2"]}`.
 
@@ -465,16 +513,18 @@ The frontend shell calls this in Phase 0 to prove the two halves talk to each ot
 
 ---
 
-## 7. Role summary
+## 8. Role summary
 
 | Endpoint | `team_member` | `stakeholder` | `super_user` |
 |---|---|---|---|
-| `POST /auth/signup` | Public — creates the caller a `team_member` account | Public | Public |
+| `POST /auth/signup` | Public — creates the caller a `team_member` account, team optional (Phase 8) | Public | Public |
+| `PATCH /auth/me/team` (Phase 8) | ✅ — own row only | ❌ | ❌ |
 | `POST /auth/login`, `GET /auth/me` | ✅ | ✅ | ✅ |
+| `GET /teams`, `POST /teams` (Phase 8) | ✅ | ✅ | ✅ |
 | `GET /surveys`, `GET /surveys/{id}/schema` | ✅ | ✅ | ✅ |
-| `POST /surveys/{id}/responses` | ✅ | ✅ | ✅ |
-| `POST /surveys/{id}/upload` | ✅ — own `team_id` forced onto every row | ❌ | ✅ — CSV's own team column trusted |
-| `GET /metrics/kpis`, `/disc`, `/evolution` | Own team only | All teams | All teams |
+| `POST /surveys/{id}/responses` | ✅ — requires a team (Phase 8: `require_team()`) | ✅ | ✅ |
+| `POST /surveys/{id}/upload` | ✅ — requires a team (Phase 8); own `team_id` forced onto every row | ❌ | ✅ — CSV's own team column trusted |
+| `GET /metrics/kpis`, `/disc`, `/evolution` | Own team only (empty set if no team) | All teams | All teams |
 | `GET /metrics/me` | Own data | Own data | Own data |
 | `GET /metrics/disparity` | Own team named, others anonymized | All named | All named |
 | `POST /charts/resolve` | Scoped | All teams | All teams |

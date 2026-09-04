@@ -1,12 +1,12 @@
 {
   "s1::latest": {
     "bullets": [
-      "Cognitive Load & Stress improved markedly this round, dropping 16.7 points to 37.5 (lower is better).",
-      "Teamwork & Collaboration slipped 4.2 points to 58.3, the only dimension showing a notable decline.",
-      "Domain Knowledge and Problem-Solving Confidence both sit at 41.7, well below the Teamwork score.",
-      "Inter-team gaps are wide for Domain Knowledge (29.1), Cognitive Load (41.7), and Overall Productivity (25.0) \u2014 all flagged spreads.",
-      "Overall Productivity averages 50.0, midway between the stronger Teamwork score and the lower knowledge/confidence scores."
+      "All five dimension averages sit in the 25\u201333 range out of 100, indicating broadly low perceived levels across the cohort.",
+      "Cognitive Load & Stress improved by 6.7 points since the last round (lower is better), the largest positive shift of any dimension.",
+      "Teamwork & Collaboration dipped 1.7 points, the only dimension to decline meaningfully.",
+      "Inter-team variation is widest for Cognitive Load & Stress (spread 16.7) and narrowest for Teamwork (spread 3.3), showing teams experience stress very differently but collaborate similarly.",
+      "Domain Knowledge (spread 11.6) and Overall Productivity (spread 10.0) show moderate gaps between teams, while Problem-Solving Confidence is nearly uniform (spread 3.4)."
     ],
-    "generated_at": "2026-08-14T09:43:59.851482+00:00"
+    "generated_at": "2026-08-27T15:53:00.282619+00:00"
   }
 }

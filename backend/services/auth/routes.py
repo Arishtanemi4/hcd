@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from backend.services.auth.dependencies import get_current_user
+from backend.services.auth.dependencies import get_current_user, require_role
 from backend.services.auth.service import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -18,6 +18,10 @@ class SignupRequest(BaseModel):
     name: str
     email: str
     password: str
+    team_id: str | None = None
+
+
+class UpdateTeamRequest(BaseModel):
     team_id: str
 
 
@@ -44,3 +48,10 @@ def signup(body: SignupRequest):
 @router.get("/me")
 def me(user: dict = Depends(get_current_user)):
     return user
+
+
+@router.patch("/me/team")
+def update_my_team(body: UpdateTeamRequest, user: dict = Depends(require_role("team_member"))):
+    # Same bare user-object shape as GET /me, so AuthContext can set(user)
+    # straight from the response with no re-login and no unwrapping.
+    return _service.update_team(user["user_id"], body.team_id)

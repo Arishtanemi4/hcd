@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { login as apiLogin, getCurrentUser, signup as apiSignup, TOKEN_KEY } from '../api/client'
+import { login as apiLogin, getCurrentUser, signup as apiSignup, updateMyTeam, TOKEN_KEY } from '../api/client'
 
 // Holds who is logged in and the token proving it. The role here is
 // presentation only -- every endpoint re-derives the role from the token
@@ -27,10 +27,18 @@ export function AuthProvider({ children }) {
     setUser(loggedInUser)
   }
 
-  async function signup(name, email, password, teamId) {
-    const { token, user: newUser } = await apiSignup(name, email, password, teamId)
+  async function signup(name, email, password) {
+    const { token, user: newUser } = await apiSignup(name, email, password)
     localStorage.setItem(TOKEN_KEY, token)
     setUser(newUser)
+  }
+
+  // Joins, switches, or first-sets the caller's team from /profile. The
+  // endpoint returns the updated user object directly (same shape as
+  // login/me), so this can set it in place -- no re-login, no reload.
+  async function updateTeam(teamId) {
+    const updatedUser = await updateMyTeam(teamId)
+    setUser(updatedUser)
   }
 
   function logout() {
@@ -39,7 +47,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, updateTeam, logout }}>
       {children}
     </AuthContext.Provider>
   )

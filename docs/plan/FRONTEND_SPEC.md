@@ -38,8 +38,8 @@ Both sidebars collapse to an icon rail. On screens under 1200px the right sideba
 |---|---|
 | Survey picker | `s1` / `s2`, from `GET /api/surveys`. Changing it reloads every widget — the two surveys share no metric keys. |
 | Round picker | Populated from the selected survey's `rounds`. "Latest" is the default. |
-| Team picker | Only shown to `stakeholder` and `super_user`. A `team_member` sees a static label with their own team's name. |
-| Profile / Logout | Right-aligned. |
+| Team picker | Only shown to `stakeholder` and `super_user`. A `team_member` sees a static label with their own team's name — or, as of Phase 8, "No team yet" if they haven't joined one. |
+| Profile / Logout | Right-aligned. **Profile becomes a working link to `/profile` in Phase 8** — it was named here since before Phase 7 but the page itself was never built until now. |
 
 ### LeftSidebar
 
@@ -82,17 +82,19 @@ Below a divider: **Survey** (all roles) and **Admin** (`team_member` and `super_
 | `/working-style` | Working Style (Phase 7) | Authenticated |
 | `/comparison` | Comparison (Phase 7) | Authenticated |
 | `/dashboard` | Dashboard — renamed from `/my-charts` in Phase 7 | Authenticated |
-| `/survey/:surveyId` | Survey form | Authenticated |
-| `/profile` | Profile | Authenticated |
-| `/admin` | Admin (CSV upload; users, AI debug for `super_user`) | `team_member` and `super_user` as of Phase 7 (was `super_user`-only) |
+| `/survey/:surveyId` | Survey form | Authenticated. Blocked with a "you need a team" notice for a team-less `team_member` (Phase 8). |
+| `/profile` | Profile — **built in Phase 8** (named in this table since before Phase 7, but the page didn't exist until now) | Authenticated |
+| `/admin` | Admin (CSV upload; users, AI debug for `super_user`) | `team_member` and `super_user` as of Phase 7 (was `super_user`-only). Blocked with a "you need a team" notice for a team-less `team_member` (Phase 8). |
 
 Sign-up is reached the same way Login already is — toggled in the logged-out view, not a routed `/signup` path. A "Create an account" link on `Login` switches to `Signup`; "Already have an account? Log in" switches back.
 
 ### Two contexts, no Redux
 
-**`AuthContext`** — `{ user, token, role, login(), signup(), logout() }`. `signup(name, email, password, teamId)` calls `POST /api/auth/signup` and, on success, logs the new user in exactly like `login()` does — same token-in-`localStorage` path.
+**`AuthContext`** — `{ user, token, role, login(), signup(), logout() }`. `signup(name, email, password)` (Phase 8: dropped the `teamId` parameter — see § 6.3) calls `POST /api/auth/signup` and, on success, logs the new user in exactly like `login()` does — same token-in-`localStorage` path.
 
-**`DashboardContext`** — `{ surveyId, teamId, round, page, charts, addChart(), removeChart(), reorderCharts() }`. Every widget reads its filters from here, so changing the survey picker updates all of them at once. `reorderCharts(chartIds)` (Phase 7) calls `PATCH /api/charts/reorder` after a drag-and-drop and optimistically re-sorts local `charts` state.
+**`DashboardContext`** — `{ surveyId, teamId, round, page, charts, teams, addChart(), removeChart(), reorderCharts() }`. Every widget reads its filters from here, so changing the survey picker updates all of them at once. `reorderCharts(chartIds)` (Phase 7) calls `PATCH /api/charts/reorder` after a drag-and-drop and optimistically re-sorts local `charts` state.
+
+**Phase 8: `teams` replaces a hardcoded constant.** Before Phase 8, the team picker's options were a hardcoded `TEAMS` array (duplicated a second time in `Signup.jsx`). `DashboardContext` now fetches `GET /api/teams` once (the same pattern as its existing schema-fetch effect) and exposes the result as `teams`, shaped `{team_id, name, ...}[]`. `TopNav.jsx`'s two lookups against the old array's `label` field become `name` lookups instead — there is no compatibility shim mapping one field name to the other, since both call sites are trivial to update directly.
 
 ### The role in Context is not a security boundary
 
@@ -340,11 +342,28 @@ Client-side: check every item is answered before enabling submit. Then `POST` an
 
 The user list and, for prompt debugging, the AI debug log from `GET /api/ai/debug` stay `super_user`-only within this same page.
 
-### 6.3 Sign-up (Phase 7)
+**Phase 8: gated behind having a team.** A `team_member` with `user.team_id === ""` sees a notice in place of the upload form — "You need a team before you can upload data," linking to `/profile` — reusing the existing lock-icon `NoticeCard` pattern already used for k-anonymity suppression, rather than a new component. This mirrors the server's `require_team()` 403 (see [API_SPEC.md](./API_SPEC.md) § 2); the client-side notice exists to explain the block, not to be the block itself. `Survey.jsx` (§ 6.1) gets the identical notice for the identical reason, since form submission is gated by the same dependency.
 
-Reached by toggling out of the logged-out `Login` view (see § 2's Routes note), not a separate routed page. Fields: name, email, password, and a team picker (the same fixed team list `DashboardContext` already hardcodes). Client-side, reuse `Login.jsx`'s existing style classes (`login-page`, `login-form`, `login-brand`, `login-error`) so the two forms read as one flow, not two designs.
+### 6.3 Sign-up (Phase 7; team picker removed in Phase 8)
+
+Reached by toggling out of the logged-out `Login` view (see § 2's Routes note), not a separate routed page. Fields: name, email, password. Client-side, reuse `Login.jsx`'s existing style classes (`login-page`, `login-form`, `login-brand`, `login-error`) so the two forms read as one flow, not two designs.
 
 On success, `AuthContext.signup()` logs the new account straight in — no separate "now log in" step. On a duplicate email, show the server's 409 message inline the same way `Login` shows a bad-password error (`.login-error`), and leave the form's values in place so the user can just change the email rather than retype everything.
+
+**Phase 8:** the team picker described here through Phase 7 is removed. `Signup.jsx`'s hardcoded `TEAMS` const goes with it. Team choice moves entirely to the new `/profile` page (§ 6.4) — the new account lands logged in with no team, exactly like signing up already worked for a `stakeholder`/`super_user` account before Phase 8, except now reachable through self-signup too.
+
+### 6.4 Profile — `/profile` (Phase 8)
+
+Named in § 1/§ 2 since before Phase 7 but never built until this phase. Shows the caller's identity (name, email, role — read-only).
+
+For `role === "team_member"`:
+
+- **No team yet** (`user.team_id === ""`): "You don't have a team yet." A `<select>` populated from `DashboardContext`'s `teams` (§ 2), with a **Join** button calling `PATCH /api/auth/me/team`. Beside it, a separate small form — a name field and a **Create team** button — calling `POST /api/teams` and then, on success, `PATCH /api/auth/me/team` with the returned `team_id`, so creating and joining reads as one action even though it's two calls (see [API_SPEC.md](./API_SPEC.md) § 3 for why they're separate endpoints).
+- **Has a team**: shows the team's name (looked up from `teams` by `user.team_id`) and a "Switch team" affordance reusing the same join `<select>`.
+
+For `stakeholder`/`super_user`: identity only, no team section — `PATCH /api/auth/me/team` 403s for both roles, so there is nothing this page could offer them here.
+
+On a successful join/create/switch, `AuthContext`'s `user` updates in place from the endpoint's response (same shape as login/`/me`) — no re-login, no full page reload.
 
 ---
 

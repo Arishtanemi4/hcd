@@ -43,8 +43,16 @@ class MetricsService:
         df = df[df["survey_id"] == survey_id]
         # A team_member can't widen past their own team even by passing a
         # different team_id -- stakeholder/super_user may filter freely.
-        effective_team_id = team_id if scope.can_see_all_teams else scope.team_id
-        if effective_team_id:
+        # The team_member branch filters unconditionally, even to "" (a
+        # team-less member), which correctly matches zero rows -- only the
+        # can_see_all_teams branch may skip the filter on a falsy value,
+        # which is the legitimate "no team_id given" case.
+        if scope.can_see_all_teams:
+            effective_team_id = team_id
+            if effective_team_id:
+                df = df[df["team_id"] == effective_team_id]
+        else:
+            effective_team_id = scope.team_id
             df = df[df["team_id"] == effective_team_id]
 
         scale = self.schema["surveys"][survey_id]["scale"]
@@ -98,7 +106,10 @@ class MetricsService:
         # against nothing.
         df = read_table("survey_responses")
         df = df[(df["survey_id"] == survey_id) & (df["item_key"] == key) & (df["round"] < latest_round)]
-        if team_id:
+        # team_id here is always kpis()'s already-resolved effective_team_id
+        # -- "" only ever reaches this branch for a team-less team_member,
+        # where it correctly narrows to nothing rather than being skipped.
+        if team_id is not None:
             df = df[df["team_id"] == team_id]
         if df.empty:
             return None
@@ -118,9 +129,11 @@ class MetricsService:
 
         df = read_table("survey_responses")
         df = df[(df["survey_id"] == survey_id) & (df["item_key"].isin(disc_keys))]
-        effective_team_id = team_id if scope.can_see_all_teams else scope.team_id
-        if effective_team_id:
-            df = df[df["team_id"] == effective_team_id]
+        if scope.can_see_all_teams:
+            if team_id:
+                df = df[df["team_id"] == team_id]
+        else:
+            df = df[df["team_id"] == scope.team_id]
 
         if round_param is not None:
             df = df[df["round"] == round_param]
@@ -226,9 +239,11 @@ class MetricsService:
         doesn't hide the rest of a healthy trend."""
         df = read_table("survey_responses")
         df = df[df["survey_id"] == survey_id]
-        effective_team_id = team_id if scope.can_see_all_teams else scope.team_id
-        if effective_team_id:
-            df = df[df["team_id"] == effective_team_id]
+        if scope.can_see_all_teams:
+            if team_id:
+                df = df[df["team_id"] == team_id]
+        else:
+            df = df[df["team_id"] == scope.team_id]
 
         scale = self.schema["surveys"][survey_id]["scale"]
         items_by_key = {i["key"]: i for i in self.schema["surveys"][survey_id]["items"]}
@@ -313,6 +328,10 @@ class MetricsService:
         }
 
     def _team_label(self, team_id):
-        # "team-a" -> "Team A". Always the real name in Phase 2 (scope stays
-        # permissive) -- Phase 3 adds the "Your team"/"Team A" anonymized branch.
-        return "Team " + team_id.split("-")[-1].upper()
+        # Resolved via teams.csv, never parsed from the id -- "team-a" only
+        # ever split cleanly into "Team A" by coincidence; a dynamically
+        # created team's uuid4 id would render garbled the same way. Falls
+        # back to the raw id on a (should-never-happen) miss.
+        teams = read_table("teams")
+        match = teams[teams["team_id"] == team_id] if not teams.empty else teams
+        return match.iloc[0]["name"] if not match.empty else team_id

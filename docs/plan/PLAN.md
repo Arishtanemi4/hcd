@@ -52,6 +52,11 @@ These were decided with the project owner. Do not revisit them mid-build; if one
 | 10 | **Dashboard chart reordering is a bulk operation** — the client sends the full ordered list of `chart_id`s for a page after a drag-and-drop, and one endpoint rewrites every affected row's `position`. | Matches how a drag-and-drop list naturally reports its result (a final order), and avoids N sequential move-up/move-down calls for one drag. |
 | 11 | **"My Charts" is renamed "Dashboard"**, including its stored `page` key (`"my-charts"` → `"dashboard"`). Existing `charts.csv` rows are migrated once, not left on the old key. | A silent key rename would orphan every chart already saved to that page — real charts would stop appearing under the new nav label with no error. |
 | 12 | **Team Health / Working Style / Comparison reuse the existing widgets, larger** — no new metrics endpoints. Team Health mounts `KpiCards`+`EvolutionTracker`; Working Style mounts `DiscProfile`; Comparison mounts `DisparityCheck`. | The backing data (`kpis`, `disc`, `evolution`, `disparity`) already exists and is already correct; these three pages were always meant to be "the same widgets, standalone" per § 1 LeftSidebar table in [FRONTEND_SPEC.md](./FRONTEND_SPEC.md), not a new data surface. |
+| 13 | **Teams become a real entity (`teams.csv`)** (Phase 8), replacing the hardcoded `team-a`..`team-d` string enum. Any authenticated user may create one (`POST /api/teams`). This supersedes decision 9's "fixed team list" — decision 9 is left in place below for history, not rewritten. | The fixed 4-team list was always a placeholder. Real usage needs an open-ended number of teams, and the `data_store.py` CSV pattern already used for `users.csv`/`charts.csv` extends to teams with zero new abstraction. |
+| 14 | **Sign-up no longer requires a team** (Phase 8). `POST /api/auth/signup`'s `team_id` becomes optional; a team-less `team_member` picks or creates one afterward via a new `/profile` page (`PATCH /api/auth/me/team` / `POST /api/teams`). This supersedes the team-picker half of decision 9. | Forcing a team choice before someone has even seen the app pushes the decision to the worst possible moment — a real first user arrives alone, often before the team their CSV upload would even reference exists yet. |
+| 15 | **A `team_member` must have a team before uploading a CSV or submitting the in-app survey form** (Phase 8) — enforced server-side by a new `require_team()` dependency, not just hidden client-side. | Writing a response row with an empty `team_id` isn't "ungated," it's silently unrecoverable data — every metrics query filters `team_id` by equality, and a blank cell round-trips to `NaN`, matching nothing ever again. This has to be a hard, server-enforced precondition, the same way every other scope rule in this app is. |
+| 16 | **A one-time migration seeds `teams.csv` with the four pre-existing teams** (Phase 8: `team-a`..`team-d`, `name="Team A".."Team D"`) before Phase 8's code ships. | Team display names (decision 17) now resolve via `teams.csv`; skipping the seed would blank out every existing widget's team labels for data that already exists. |
+| 17 | **Team display names are always resolved via `teams.csv`, never parsed from the `team_id` string** (Phase 8). `MetricsService._team_label()`/`ChartsService._anonymize_team_labels()` stop doing `"team-a" → "Team A"` string-splitting. | That trick only ever worked because every team_id happened to be `team-<single letter>`; a user-created team's uuid4 id would produce a garbled label under the old code — a real, previously-latent bug decision 13's dynamic team creation exposes. |
 
 ---
 
@@ -89,16 +94,19 @@ hcd/
 │   │   ├── survey_schema.json
 │   │   ├── survey_responses.csv
 │   │   ├── users.csv
+│   │   ├── teams.csv           # Phase 8
 │   │   ├── charts.csv
 │   │   └── ai_insights_cache.json
 │   ├── services/
-│   │   ├── auth/               # login, tokens, require_role
+│   │   ├── auth/               # login, tokens, require_role, require_team (Phase 8)
 │   │   ├── surveys/            # schema serving, form submit, CSV upload
+│   │   ├── teams/               # Phase 8 — list/create teams
 │   │   ├── metrics/            # DISC, KPIs, evolution, disparity, scope + k-guard
 │   │   ├── charts/             # spec -> Chart.js {labels, datasets} resolver
 │   │   └── ai/                 # NIM client, prompt, spec validation, insights
 │   └── tools/
-│       └── generate_synthetic_data.py
+│       ├── generate_synthetic_data.py
+│       └── migrate_seed_teams.py   # Phase 8, one-time — seeds the four legacy teams
 │
 └── frontend/                   # Vite + React, plain JavaScript
     └── src/
@@ -132,7 +140,7 @@ hcd/
             ├── WorkingStyle.jsx     # Phase 7
             ├── Comparison.jsx       # Phase 7
             ├── Survey.jsx
-            ├── Profile.jsx
+            ├── Profile.jsx           # built in Phase 8 — join/create-team flow
             └── Admin.jsx
 ```
 
@@ -238,7 +246,9 @@ Two layers, both required:
 
 The role held in React Context and the token in `localStorage` are **UI convenience only**. Every endpoint re-derives the role from the token on every request. Hiding a nav item is presentation, never a security boundary.
 
-As of Phase 7, `team_member` accounts can also originate from self-signup (`POST /api/auth/signup`), not only the seed generator — signup always assigns `role=team_member` and a chosen `team_id`, never `stakeholder`/`super_user`. CSV upload (`POST /api/surveys/{id}/upload`) is likewise no longer `super_user`-exclusive: `team_member` may call it too, scoped to their own team — see locked decision 8.
+As of Phase 7, `team_member` accounts can also originate from self-signup (`POST /api/auth/signup`), not only the seed generator — signup always assigns `role=team_member`, never `stakeholder`/`super_user`. CSV upload (`POST /api/surveys/{id}/upload`) is likewise no longer `super_user`-exclusive: `team_member` may call it too, scoped to their own team — see locked decision 8.
+
+**As of Phase 8**, signup's `team_id` is optional (decision 14) — a `team_member` may exist with `team_id == ""` until they join or create a team from `/profile`. A team-less `team_member` is blocked server-side (`require_team()`, decision 15) from uploading a CSV or submitting the survey form, and sees empty/zero-`n` results on every team-scoped metrics endpoint rather than another team's data or an error.
 
 ---
 

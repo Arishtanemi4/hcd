@@ -171,7 +171,13 @@ class ChartsService:
         # "Your team", every other team becomes "Team A"/"Team B"... in the
         # given (already value-sorted) order, so the labels carry no identity.
         if scope.can_name_other_teams:
-            return ["Team " + t.split("-")[-1].upper() for t in team_ids]
+            # Resolved via teams.csv, never parsed from the id -- see
+            # MetricsService._team_label()'s identical fix and reasoning.
+            teams = read_table("teams")
+            names = {}
+            if not teams.empty:
+                names = dict(zip(teams["team_id"], teams["name"]))
+            return [names.get(t, t) for t in team_ids]
         labels, letter = [], 0
         for t in team_ids:
             if t == scope.team_id:

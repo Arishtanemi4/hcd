@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { getSurveySchema, getTeammates, submitSurveyResponses } from '../api/client'
+import { useAuth } from '../context/AuthContext'
 import PlaceholderCard from '../widgets/PlaceholderCard'
+import NoticeCard from '../components/charts/NoticeCard'
 
 // The schema-driven survey form. Self-report surveys (s1) render the form
 // straight away; peer-rated surveys (s2) first ask who is being rated.
 export default function Survey() {
   const { surveyId } = useParams()
+  const { user } = useAuth()
   const [schema, setSchema] = useState(null)
   const [error, setError] = useState(null)
 
@@ -15,6 +18,16 @@ export default function Survey() {
     setError(null)
     getSurveySchema(surveyId).then(setSchema).catch((err) => setError(err.message))
   }, [surveyId])
+
+  // Presentation only -- require_team() 403s this server-side regardless.
+  if (user.role === 'team_member' && !user.team_id) {
+    return (
+      <div className="admin-page">
+        <NoticeCard title="Survey" message="You need a team before you can submit this survey." icon="lock" />
+        <Link to="/profile" className="button">Go to Profile</Link>
+      </div>
+    )
+  }
 
   if (error) return <PlaceholderCard title="Survey" message="Could not load this survey" />
   if (!schema) return <PlaceholderCard title="Survey" message="Loading…" />

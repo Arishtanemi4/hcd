@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useDashboard } from '../context/DashboardContext'
 import { useAuth } from '../context/AuthContext'
 
@@ -7,7 +8,9 @@ export default function TopNav({ health, healthError }) {
   const { surveyId, setSurveyId, teamId, setTeamId, round, setRound, teams, rounds } = useDashboard()
   const { user, logout } = useAuth()
   const canSeeAllTeams = user.role === 'stakeholder' || user.role === 'super_user'
-  const ownTeamLabel = teams.find((t) => t.team_id === user.team_id)?.label ?? user.team_id
+  const ownTeamLabel = user.team_id
+    ? (teams.find((t) => t.team_id === user.team_id)?.name ?? user.team_id)
+    : 'No team yet'
 
   return (
     <header className="top-nav">
@@ -26,7 +29,7 @@ export default function TopNav({ health, healthError }) {
         {canSeeAllTeams ? (
           <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
             <option value="">All teams</option>
-            {teams.map((t) => <option key={t.team_id} value={t.team_id}>{t.label}</option>)}
+            {teams.map((t) => <option key={t.team_id} value={t.team_id}>{t.name}</option>)}
           </select>
         ) : (
           <span className="top-nav-own-team">{ownTeamLabel}</span>
@@ -42,6 +45,7 @@ export default function TopNav({ health, healthError }) {
           </span>
         )}
         <span>{user.name}</span>
+        <Link to="/profile" className="top-nav-profile">Profile</Link>
         <span onClick={logout} className="top-nav-logout">Logout</span>
       </div>
     </header>
